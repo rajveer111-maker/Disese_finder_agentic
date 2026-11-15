@@ -1,0 +1,46 @@
+{
+  "classes": [
+    "HC",
+    "PD",
+    "AD",
+    "SZ",
+    "Uncertain"
+  ],
+  "features": [
+    "pd_p",
+    "pd_app",
+    "ad_p",
+    "cn_p",
+    "ftd_p",
+    "nf_app",
+    "sz_p",
+    "sz_app",
+    "gate",
+    "log_sigma",
+    "h_spec",
+    "log_noise",
+    "log_nch",
+    "line50",
+    "line60",
+    "hf_share",
+    "flat_frac",
+    "clip_frac",
+    "sd_spread"
+  ],
+  "trained": "2026-11-15",
+  "n_uploads": 764,
+  "n_participants": 527,
+  "cohorts": [
+    "AD_EC",
+    "AD_EO",
+    "PD_Iowa",
+    "PD_UCSD",
+    "PD_UNM",
+    "SZ_ASZED",
+    "SZ_FEP"
+  ],
+  "cv_accuracy": 0.8141361256544503,
+  "cv_balanced_accuracy": 0.8507902554961377,
+  "cv_kappa": 0.75890001800116,
+  "note": "Trained on uploads from the seven public cohorts listed; recalibrate with local labelled data before use at a new site. Research prototype, not a medical device."
+}

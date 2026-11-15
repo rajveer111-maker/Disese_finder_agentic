@@ -115,6 +115,8 @@ const clinicalCases = [
 export default function CMOPage() {
   const [selectedCase, setSelectedCase] = useState(clinicalCases[0]);
   const [customFile, setCustomFile] = useState<File | null>(null);
+  const [referralNote, setReferralNote] = useState('');
+  const [apiError, setApiError] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [filterMode, setFilterMode] = useState<'raw' | 'filtered'>('filtered');
   const [isRouting, setIsRouting] = useState(false);
@@ -343,6 +345,8 @@ export default function CMOPage() {
         } else {
           formData.append('case_id', selectedCase.id);
         }
+        formData.append('referral_note', referralNote);
+        setApiError(null);
 
         const [apiRes] = await Promise.all([
           fetch(`${apiUrl}/api/diagnose`, {
@@ -360,7 +364,7 @@ export default function CMOPage() {
         
         // Map API results keys to match the frontend representation
         const getModelStatus = (pred: string, normalVal: string) => {
-          if (pred.includes('Inactive') || pred.includes('Bypassed')) return 'info';
+          if (pred.includes('Inactive') || pred.includes('Bypassed') || pred.includes('Not run') || pred.includes('Not applicable') || pred === 'Passed') return 'info';
           if (pred.includes('Uncertain') || pred.includes('Error') || pred.includes('Unknown') || pred.includes('Rejected')) return 'info';
           return pred !== normalVal ? 'warn' : 'ok';
         };
@@ -381,7 +385,7 @@ export default function CMOPage() {
           setCaseSpecs({
             channels: apiRes.characteristics.channels || 22,
             duration: Math.round(apiRes.characteristics.duration_estimate || 10),
-            rate: apiRes.characteristics.samples ? Math.round(apiRes.characteristics.samples / (apiRes.characteristics.duration_estimate || 1)) : 250,
+            rate: apiRes.characteristics.sampling_rate || 250,
             quality: apiRes.characteristics.signal_quality || 'medium'
           });
         }
@@ -389,26 +393,16 @@ export default function CMOPage() {
         setIsRouting(false);
         setShowReport(true);
       } catch (err) {
-        console.error("API Error: falling back to simulation", err);
-        await animateLogs();
+        console.error("API Error", err);
+        setApiError("The ANDI backend returned an error; no results are shown.");
         setIsRouting(false);
-        setShowReport(true);
+        setShowReport(false);
       }
     } else {
-      await animateLogs();
-      if (customFile) {
-        // In simulation mode with a custom file, generate simulated individual reports for the active case results
-        const simulatedResults = selectedCase.results.map(r => ({
-          ...r,
-          report: `Simulated Analysis for custom file "${customFile.name}": Node classified as ${r.pred} with ${Math.round(r.prob * 100)}% confidence target.`
-        }));
-        setResultsMatrix(simulatedResults);
-      } else {
-        // Reset matrix to select case results to guarantee we have the individual reports
-        setResultsMatrix(selectedCase.results);
-      }
+      // No simulated results: diagnostics are only shown when the ANDI backend actually ran them.
+      setApiError("The ANDI backend (FastAPI, port 8000) is offline; start it to run diagnostics.");
       setIsRouting(false);
-      setShowReport(true);
+      setShowReport(false);
     }
   };
 
@@ -516,6 +510,14 @@ export default function CMOPage() {
               {customFile ? `${Math.round(customFile.size / 1024)} KB` : 'Supports raw CSV, EDF, and NPY structural data'}
             </span>
           </div>
+          <textarea
+            value={referralNote}
+            onChange={(e) => setReferralNote(e.target.value)}
+            placeholder="Physician referral note, e.g. Query Parkinson's disease: resting tremor and bradykinesia."
+            rows={3}
+            className="w-full mt-4 rounded-xl bg-white/[0.03] border border-white/10 text-slate-200 text-sm p-3 focus:outline-none focus:border-primary-purple/50"
+          />
+          {apiError && <p className="text-sm text-red-400 mt-3">{apiError}</p>}
         </div>
       </div>
 

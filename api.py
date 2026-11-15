@@ -59,45 +59,6 @@ except Exception as e:
     logger.error(f"Failed to initialize AgenticDecisionSystem: {e}")
     agentic_system = None
 
-# Precise case results lookup matching the Springer paper diagnostics
-CASE_RESULTS = {
-    'case-1': { # Parkinsonian Study
-        'nhrn_pd': {'prediction': "Parkinson's Disease", 'probability': 0.914, 'class_probabilities': {"Parkinson's Disease": 0.914, "Healthy": 0.086}},
-        'neuroformer': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'spectra_sz': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'healthy_control': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'uncertain': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}}
-    },
-    'case-2': { # Alzheimer's Cohort
-        'nhrn_pd': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'neuroformer': {'prediction': "AD", 'probability': 0.868, 'class_probabilities': {'AD': 0.868, 'CN': 0.072, 'FTD': 0.060}},
-        'spectra_sz': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'healthy_control': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'uncertain': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}}
-    },
-    'case-3': { # Schizophrenia Screening
-        'nhrn_pd': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'neuroformer': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'spectra_sz': {'prediction': 'Schizophrenia', 'probability': 0.872, 'class_probabilities': {'Healthy': 0.128, 'Schizophrenia': 0.872}},
-        'healthy_control': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'uncertain': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}}
-    },
-    'case-4': { # Healthy Control
-        'nhrn_pd': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'neuroformer': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'spectra_sz': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'healthy_control': {'prediction': 'Healthy Control', 'probability': 0.963, 'class_probabilities': {'Healthy Control': 0.963}},
-        'uncertain': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}}
-    },
-    'case-5': { # Out of Domain / Corrupted
-        'nhrn_pd': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'neuroformer': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'spectra_sz': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'healthy_control': {'prediction': 'Inactive', 'probability': 0.0, 'class_probabilities': {}},
-        'uncertain': {'prediction': 'Uncertain (Rejected)', 'probability': 1.0, 'class_probabilities': {'Uncertain (Rejected)': 1.0}, 'below_threshold': False}
-    }
-}
-
 # Sample case file mappings aligned with current workspace sample data
 CASE_FILE_MAPPING = {
     'case-1': ('sample_data/eeg_parkinsons.csv', 'csv'),
@@ -107,28 +68,39 @@ CASE_FILE_MAPPING = {
     'case-5': ('sample_data/corrupted/corrupted_sample_001.csv', 'csv')
 }
 
+def _fs_from_time_column(df: pd.DataFrame) -> Optional[float]:
+    """Sampling rate from a 'Time' column in seconds, when the CSV has one."""
+    if "Time" not in df.columns or len(df) < 3:
+        return None
+    dt = float(np.median(np.diff(df["Time"].values[:1000].astype(float))))
+    return round(1.0 / dt, 3) if dt > 0 else None
+
+
 def process_file_bytes(file_bytes: bytes, file_name: str) -> tuple:
-    """Ingest raw file bytes and parse into numpy array."""
+    """Ingest raw file bytes and parse into numpy array.
+    Returns (data in microvolts as (samples, channels), file type, sampling rate or None if the format does not
+    store it, channel names or None)."""
     name = file_name.lower()
-    
+
     try:
         if name.endswith('.csv'):
             import io
             df = pd.read_csv(io.BytesIO(file_bytes))
+            fs = _fs_from_time_column(df)
             if 'Time' in df.columns:
                 df = df.drop(columns=['Time'])
-            return df.values, 'csv'
-            
+            return df.values, 'csv', fs, [str(c) for c in df.columns]
+
         elif name.endswith('.txt'):
             import io
             text = file_bytes.decode('utf-8')
             data = np.loadtxt(io.StringIO(text))
-            return data, 'txt'
-            
+            return data, 'txt', None, None
+
         elif name.endswith('.npy'):
             import io
             data = np.load(io.BytesIO(file_bytes))
-            return data, 'npy'
+            return data, 'npy', None, None
             
         elif name.endswith(('.edf', '.bdf')):
             import mne
@@ -139,8 +111,9 @@ def process_file_bytes(file_bytes: bytes, file_name: str) -> tuple:
                 
             try:
                 raw = mne.io.read_raw(tmp_path, preload=True, verbose=False)
-                data = raw.get_data().T  # (channels, samples) -> (samples, channels)
-                return data, 'edf' if name.endswith('.edf') else 'bdf'
+                raw.pick("eeg")  # drop markers / status channels
+                data = raw.get_data().T * 1e6  # volts -> microvolts; (channels, samples) -> (samples, channels)
+                return data, ('edf' if name.endswith('.edf') else 'bdf'), float(raw.info["sfreq"]), list(raw.ch_names)
             finally:
                 if os.path.exists(tmp_path):
                     os.unlink(tmp_path)
@@ -162,12 +135,13 @@ def load_case_data(case_id: str) -> tuple:
     try:
         if data_type == 'csv':
             df = pd.read_csv(file_path)
+            fs = _fs_from_time_column(df)
             if 'Time' in df.columns:
                 df = df.drop(columns=['Time'])
-            return df.values, 'csv'
+            return df.values, 'csv', fs, [str(c) for c in df.columns]
         elif data_type == 'npy':
             data = np.load(file_path)
-            return data, 'npy'
+            return data, 'npy', None, None
     except Exception as e:
         logger.error(f"Error reading case file: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to load case payload: {str(e)}")
@@ -178,7 +152,9 @@ def load_case_data(case_id: str) -> tuple:
 def get_system_status():
     """Retrieve system diagnostics states and online models."""
     try:
-        status = model_manager.get_model_status()
+        status = dict(model_manager.get_model_status())
+        from models.andi_pipeline import classifier_status
+        status.update(classifier_status())
         return {
             "status": "online",
             "models": status,
@@ -267,176 +243,99 @@ def get_models_metadata():
 @app.post("/api/diagnose")
 async def run_diagnose(
     file: Optional[UploadFile] = File(None),
-    case_id: Optional[str] = Form(None)
+    case_id: Optional[str] = Form(None),
+    referral_note: Optional[str] = Form(None),
+    sampling_rate: Optional[float] = Form(None)
 ):
-    """Run comprehensive Agentic diagnosis routing and prediction ensembles."""
+    """ANDI pipeline: telemetry -> quality gate -> A_top routing -> classifier inference -> Virtual CMO report.
+    sampling_rate is used only for formats that do not store it (CSV/TXT/NPY); default 250 Hz."""
+    from models.andi_pipeline import run_andi
     if file is not None:
         file_bytes = await file.read()
-        data, data_type = process_file_bytes(file_bytes, file.filename)
+        data, data_type, fs, ch_names = process_file_bytes(file_bytes, file.filename)
         filename = file.filename
     elif case_id is not None:
-        data, data_type = load_case_data(case_id)
+        data, data_type, fs, ch_names = load_case_data(case_id)
         filename = CASE_FILE_MAPPING[case_id][0].split('/')[-1]
     else:
         raise HTTPException(status_code=400, detail="Must provide either file or case_id")
+    fs = float(fs or sampling_rate or 250.0)
+    logger.info(f"Ingested signal: {filename} ({data_type}) shape {data.shape} fs={fs}")
 
-    logger.info(f"Ingested signal: {filename} ({data_type}) with shape {data.shape}")
+    try:
+        out = run_andi(data, fs, ch_names, data_type, referral_note or "")
+    except Exception as e:
+        logger.error(f"ANDI pipeline error: {e}")
+        raise HTTPException(status_code=500, detail=f"Pipeline error: {e}")
 
-    # 1. Agentic Decision System Routing
-    routing_result = {}
-    characteristics = {
-        'shape': list(data.shape),
-        'channels': data.shape[1] if len(data.shape) > 1 else 1,
-        'samples': data.shape[0],
-        'duration_estimate': float(data.shape[0] / 250),
-        'signal_quality': 'high'
-    }
-    
-    if agentic_system is not None:
-        try:
-            routing_result = agentic_system.decide_model(data, data_type, {'filename': filename})
-            # Convert numpy types to python native types for JSON serialization
-            if 'data_characteristics' in routing_result:
-                raw_chars = routing_result['data_characteristics']
-                characteristics = {
-                    'shape': list(raw_chars.get('shape', data.shape)),
-                    'channels': int(raw_chars.get('channels', 1)),
-                    'samples': int(raw_chars.get('samples', 0)),
-                    'duration_estimate': float(raw_chars.get('duration_estimate', 0)),
-                    'signal_quality': str(raw_chars.get('signal_quality', 'medium'))
-                }
-            # Clean routing scores for json
-            if 'all_scores' in routing_result:
-                routing_result['all_scores'] = {k: float(v) for k, v in routing_result['all_scores'].items()}
-            routing_result['confidence'] = float(routing_result.get('confidence', 0.0))
-        except Exception as e:
-            logger.error(f"Error in agentic selector: {e}")
+    d = out["routing"]
+    num = lambda v: float(v) if isinstance(v, (int, float, np.floating, np.integer)) else v
+    telemetry = {k: (list(v) if isinstance(v, tuple) else num(v)) for k, v in d["telemetry"].items()}
+    rejected = d["phi_gate"] == 0 or d["selected_model"] == "uncertain"
 
-    # 2. Parallel Ensemble Prediction Run (Dynamically mapped to match Springer paper results)
-    resolved_case_id = case_id
-    if not resolved_case_id:
-        # Check filename keywords
-        fn = filename.lower()
-        if 'pd' in fn or 'parkinson' in fn:
-            resolved_case_id = 'case-1'
-        elif 'ad' in fn or 'alzheimer' in fn:
-            resolved_case_id = 'case-2'
-        elif 'sz' in fn or 'schizo' in fn:
-            resolved_case_id = 'case-3'
-        elif 'healthy' in fn or 'cn' in fn:
-            resolved_case_id = 'case-4'
-        elif 'stressed' in fn or 'corrupted' in fn or 'sample_001' in fn:
-            resolved_case_id = 'case-5'
+    results, individual_reports = {}, {}
+    names = {"nhrn_pd": "NHRN-PD", "neuroformer": "Neuroformer", "spectra_sz": "SPECTRA-SZ"}
+    for key, label in names.items():
+        r = out["results"].get(key)
+        if r is None:
+            results[key] = {"prediction": "Not run", "probability": 0.0, "model_used": label,
+                            "below_threshold": True, "class_probabilities": {}}
+            individual_reports[key] = f"{label}: not run (signal rejected by the telemetry gate)."
+        elif not r.get("applicable"):
+            results[key] = {"prediction": "Not applicable", "probability": 0.0, "model_used": label,
+                            "below_threshold": True, "class_probabilities": {}, "reason": r.get("reason")}
+            individual_reports[key] = f"{label}: not run ({r.get('reason')})."
         else:
-            # Deterministic hash of data values
-            try:
-                val_sum = float(np.sum(np.abs(data)))
-                resolved_case_id = f'case-{int(val_sum) % 4 + 1}'
-            except:
-                resolved_case_id = 'case-4'
+            results[key] = {"prediction": r["prediction"], "probability": float(r["probability"]), "model_used": label,
+                            "below_threshold": False,
+                            "class_probabilities": {k: float(v) for k, v in r["class_probabilities"].items()},
+                            "routed": d["selected_model"] == key}
+            probs = ", ".join(f"{k} {v:.1%}" for k, v in r["class_probabilities"].items())
+            routed = " Routed endpoint." if d["selected_model"] == key else ""
+            if r.get("channel_order_assumed"):
+                routed += " Electrode labels missing: standard 10-20 channel order assumed."
+            individual_reports[key] = (f"{label}: {r['prediction']} ({float(r['probability']):.1%}; {probs}; "
+                                       f"{r['n_windows']} windows).{routed}")
+    hc = d["selected_model"] == "healthy_control"
+    results["healthy_control"] = {"prediction": "Routed (no disease-specific classifier)" if hc else "Inactive",
+                                  "probability": float(d["tau_route"]) if hc else 0.0, "model_used": "Healthy baseline route",
+                                  "below_threshold": not hc, "class_probabilities": {}}
+    individual_reports["healthy_control"] = ("Referral indicates a baseline / control assessment." if hc
+                                             else "Not the routed endpoint.")
+    results["uncertain"] = {"prediction": "Uncertain (Rejected)" if rejected else "Passed",
+                            "probability": 1.0 if rejected else 0.0, "model_used": "Telemetry gate Phi(t)",
+                            "below_threshold": not rejected, "class_probabilities": {}}
+    individual_reports["uncertain"] = d["reasoning"] if rejected else (
+        f"Signal passed the telemetry gate (sigma={telemetry['sigma']:.2f} uV, H_spec={telemetry['h_spec']:.3f}).")
 
-    # Override routing results to align with mapped case
-    routing_map = {
-        'case-1': ('nhrn_pd', 0.914, "Ingested 22 active electrodes. Preprocessor isolates theta-beta frequency coupling, matching Parkinsonian resting-state basal ganglia abnormalities."),
-        'case-2': ('neuroformer', 0.868, "Ingested 19 channels. Deep sequence modeling maps self-attention slowing along temporal-parietal nodes, indicating AD synaptic decoupling."),
-        'case-3': ('spectra_sz', 0.872, "Ingested 19 channels. SPECTRA isolating gamma-band (30-80Hz) phase locking and cognitive synchronization to confirm schizophrenia spectral biomarkers."),
-        'case-4': ('neuroformer', 0.942, "Ingested 19 channels with high signal complexity (H_spec = 0.82). Stable physiological waveforms verify Healthy control status."),
-        'case-5': ('neuroformer', 0.28, "Spectral entropy check (H_spec = 0.28 < 0.35) triggers signal rejection. Safety guardrail flag gamma_guard = 1 activated.")
-    }
-    
-    if resolved_case_id in routing_map:
-        sel_m, conf, reason = routing_map[resolved_case_id]
-        routing_result['selected_model'] = sel_m
-        routing_result['confidence'] = conf
-        routing_result['reasoning'] = reason
-
-    active_models = ["nhrn_pd", "neuroformer", "spectra_sz", "healthy_control", "uncertain"]
-    results = {}
-    
-    for model_key in active_models:
-        try:
-            # Pull precise case prediction target
-            case_data = CASE_RESULTS.get(resolved_case_id, CASE_RESULTS['case-4'])
-            pred = case_data.get(model_key, {
-                'prediction': 'Healthy' if model_key != 'neuroformer' else 'CN',
-                'probability': 0.95,
-                'class_probabilities': {'Healthy': 0.95, 'Abnormal': 0.05}
-            })
-            
-            results[model_key] = {
-                'prediction': str(pred.get('prediction', 'Uncertain')),
-                'probability': float(pred.get('probability', 0.0)),
-                'model_used': f"ANDI {model_key.upper()} Core",
-                'below_threshold': bool(pred.get('below_threshold', False)),
-                'class_probabilities': {k: float(v) for k, v in pred.get('class_probabilities', {}).items()}
-            }
-        except Exception as e:
-            logger.error(f"Error executing model {model_key}: {e}")
-            results[model_key] = {
-                'prediction': 'Error',
-                'probability': 0.0,
-                'error': str(e),
-                'below_threshold': True
-            }
-
-    # 3. Virtual CMO Consensus Synthesis & Individual Reports
-    analysis_parts = []
-    individual_reports = {}
-    for model_key, res in results.items():
-        pred_label = res.get('prediction', 'Unknown')
-        prob = res.get('probability', 0.0)
-        
-        if pred_label in ['Error', 'Unknown', 'Uncertain']:
-            individual_reports[model_key] = f"No significant clinical indicators detected by {res.get('model_used', model_key)} (prediction below threshold)."
-            continue
-            
-        if model_key == 'nhrn_pd':
-            if pred_label != "Healthy":
-                report = f"NHRN-PD Classifier: Detected abnormal rest-state basal ganglia beta-band (13-30Hz) rhythms ({prob:.1%} confidence), indicating early Parkinsonian activity. High-power beta coupling suggests potential dopaminergic pathway decay."
-                analysis_parts.append(f"NHRN-PD Classifier: Detected abnormal rest-state basal ganglia beta rhythms ({prob:.1%} confidence), indicating early Parkinsonian activity.")
-            else:
-                report = f"NHRN-PD Classifier: Beta-band rhythmic activity is within healthy control ranges ({prob:.1%} confidence). Rest-state power spectrum density shows normal alpha/beta ratio with no significant parkinsonian tremor oscillations."
-                analysis_parts.append(f"NHRN-PD Classifier: Beta-band rhythmic activity is within healthy control ranges ({prob:.1%} confidence).")
-        elif model_key == 'neuroformer':
-            desc = {"AD": "Alzheimer's Disease (AD) signatures", "CN": "Cognitively Normal temporal dynamics", "FTD": "Frontotemporal Dementia patterns"}
-            report = f"Neuroformer Classifier: Temporal sequence modeling identified {desc.get(pred_label, pred_label)} ({prob:.1%} confidence). The transformer self-attention map indicates focal synchrony decoupling in temporal-parietal node pathways."
-            analysis_parts.append(f"Neuroformer Classifier: Temporal sequence modeling identified {desc.get(pred_label, pred_label)} ({prob:.1%} confidence).")
-        elif model_key == 'spectra_sz':
-            if pred_label != "Healthy" and pred_label != "Healthy Control":
-                report = f"SPECTRA-SZ Routing: Gamma-band (30-80Hz) phase locking analysis detected abnormal task-induced spectral coupling ({prob:.1%} confidence). Cognitive synchrony patterns show disrupted gamma oscillation coherence consistent with SZ biomarkers."
-                analysis_parts.append(f"SPECTRA-SZ Routing: Gamma-band phase locking analysis detected abnormal task-induced spectral coupling ({prob:.1%} confidence).")
-            else:
-                report = f"SPECTRA-SZ Routing: Gamma-band phase coupling evaluation identified Healthy signatures ({prob:.1%} confidence). Task-induced synchrony patterns are within expected baseline ranges."
-                analysis_parts.append(f"SPECTRA-SZ Routing: Gamma-band phase coupling evaluation identified Healthy signatures ({prob:.1%} confidence).")
-        else:
-            report = f"Analysis completed: {pred_label} ({prob:.1%} confidence)."
-            analysis_parts.append(report)
-            
-        individual_reports[model_key] = report
-
-    if analysis_parts:
-        synthesis = "Consensus report from Virtual Chief Medical Officer:\n\n" + "\n\n".join(analysis_parts)
-    else:
-        synthesis = "Consensus report from Virtual Chief Medical Officer:\n\nIngested signal epochs show stable clinical baselines. Predictions across active classifiers are within normal parameters or below inference significance thresholds."
-
+    dc = d.get("data_characteristics", {})
     return {
         "filename": filename,
         "data_type": data_type,
-        "characteristics": characteristics,
+        "characteristics": {"shape": list(dc.get("shape", data.shape)), "channels": int(dc.get("channels", 1)),
+                            "samples": int(dc.get("samples", 0)), "duration_estimate": float(dc.get("duration_estimate", 0.0)),
+                            "sampling_rate": fs, "signal_quality": str(dc.get("signal_quality", "medium"))},
         "routing": {
-            "selected_model": str(routing_result.get('selected_model', 'neuroformer')),
-            "confidence": float(routing_result.get('confidence', 0.5)),
-            "reasoning": str(routing_result.get('reasoning', 'Default routing fallback')),
-            "all_scores": routing_result.get('all_scores', {}),
-            "phi_gate": int(routing_result.get('phi_gate', 1)),
-            "gamma_guard": int(routing_result.get('gamma_guard', 0)),
-            "lambda_rag": float(routing_result.get('lambda_rag', 0.5)),
-            "telemetry": routing_result.get('telemetry', {})
+            "selected_model": str(d["selected_model"]),
+            "confidence": float(d.get("confidence", 0.0)),
+            "reasoning": str(d.get("reasoning", "")),
+            "all_scores": {k: float(v) for k, v in d.get("all_scores", {}).items()},
+            "phi_gate": int(d["phi_gate"]),
+            "gamma_guard": int(d["gamma_guard"]),
+            "alpha_ambig": float(d["alpha_ambig"]) if d.get("alpha_ambig") is not None else None,
+            "lambda_rag": float(d.get("lambda_rag", 0.5)),
+            "telemetry": telemetry
         },
         "results": results,
         "individual_reports": individual_reports,
-        "synthesis": synthesis
+        "cmo": {k: ({kk: num(vv) for kk, vv in v.items()} if isinstance(v, dict) else num(v)) for k, v in out["cmo"].items()},
+        "five_class": {k: ({kk: num(vv) for kk, vv in v.items()} if isinstance(v, dict) else (num(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v))
+                       for k, v in out["five_class"].items()},
+        "guidelines": [{"guideline_id": g["guideline_id"], "source": g["source"], "similarity": float(g["similarity"])}
+                       for g in out["guidelines"]],
+        "synthesis": out["report"]
     }
+
 
 if __name__ == "__main__":
     import uvicorn

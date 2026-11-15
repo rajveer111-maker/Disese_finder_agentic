@@ -15,7 +15,10 @@ st.set_page_config(
 )
 
 # Imports for logic
-from models.model_manager import ModelManager
+try:
+    from models.model_manager import ModelManager  # TensorFlow models (BCI / MRI); not needed by the ANDI EEG pipeline
+except Exception:
+    ModelManager = None
 from models.agentic_decision import AgenticDecisionSystem
 from utils.preprocessing import EEGPreprocessor
 # from utils.visualization import VisualizationHelper # Assuming this exists or we mock it if needed
@@ -191,7 +194,7 @@ app_mode = st.sidebar.radio("Go to:", ["🩺 Clinical Diagnosis", "🧪 Sample D
 # --- Helper Functions ---
 @st.cache_resource
 def load_system():
-    model_manager = ModelManager()
+    model_manager = ModelManager() if ModelManager is not None else None
     agentic_system = AgenticDecisionSystem()
     preprocessor = EEGPreprocessor()
     return model_manager, agentic_system, preprocessor
@@ -203,29 +206,32 @@ except Exception as e:
     st.stop()
 
 def process_uploaded_file(uploaded_file):
+    """Returns (data in microvolts as (samples, channels), file type, sampling rate or None, channel names or None)."""
     name = uploaded_file.name.lower()
-    
+
     if name.endswith('.csv'):
-        # Assume EEG data
         df = pd.read_csv(uploaded_file)
+        fs = None
         if 'Time' in df.columns:
+            dt = float(np.median(np.diff(df['Time'].values[:1000].astype(float)))) if len(df) > 2 else 0.0
+            fs = round(1.0 / dt, 3) if dt > 0 else None
             df = df.drop(columns=['Time'])
-        return df.values, 'csv'
-        
+        return df.values, 'csv', fs, [str(c) for c in df.columns]
+
     elif name.endswith('.txt'):
         try:
             data = np.loadtxt(uploaded_file)
-            return data, 'txt'
+            return data, 'txt', None, None
         except Exception:
-            return None, None
-            
+            return None, None, None, None
+
     elif name.endswith('.npy'):
         try:
             data = np.load(uploaded_file)
-            return data, 'npy'
+            return data, 'npy', None, None
         except Exception:
-            return None, None
-            
+            return None, None, None, None
+
     elif name.endswith(('.edf', '.bdf')):
         try:
             import mne
@@ -235,133 +241,94 @@ def process_uploaded_file(uploaded_file):
             with tempfile.NamedTemporaryFile(delete=False, suffix=os.path.splitext(name)[1]) as tmp:
                 tmp.write(uploaded_file.getvalue())
                 tmp_path = tmp.name
-            
-            # Read EDF/BDF and extract numpy array
+
             raw = mne.io.read_raw(tmp_path, preload=True, verbose=False)
-            data = raw.get_data().T  # MNE returns (channels, time) -> transpose to (time, channels)
-            
+            raw.pick("eeg")  # drop markers / status channels
+            data = raw.get_data().T * 1e6  # volts -> microvolts; (channels, time) -> (time, channels)
+            fs, ch_names = float(raw.info["sfreq"]), list(raw.ch_names)
+
             os.unlink(tmp_path)
-            return data, 'edf' if name.endswith('.edf') else 'bdf'
+            return data, ('edf' if name.endswith('.edf') else 'bdf'), fs, ch_names
         except Exception as e:
             st.error(f"Error parsing EDF/BDF: {e}")
-            return None, None
-            
-    return None, None
+            return None, None, None, None
 
-def run_agentic_analysis(data, file_name, model_manager, agentic_system=None):
+    return None, None, None, None
+
+def run_agentic_analysis(data, file_name, fs, ch_names, referral_note):
+    """ANDI pipeline: telemetry -> quality gate -> A_top routing -> classifier inference -> Virtual CMO report."""
+    from models.andi_pipeline import run_andi
     with st.spinner("Agent is running multi-model clinical analysis..."):
-        import time
-        time.sleep(1) # simulate thinking
-        
         file_ext = os.path.splitext(file_name)[1].lstrip('.').lower() if file_name else 'csv'
-        context = {'filename': file_name} if file_name else {}
-        
-        # 1. Execute Agentic Routing Policy Decision
-        if agentic_system is not None:
-            decision = agentic_system.decide_model(data, file_ext, context)
-            selected_model = decision.get('selected_model', 'nhrn_pd')
-            agent_conf = decision.get('confidence', 0.85)
-            reasoning_summary = decision.get('reasoning', ['Validated signal quality and duration metrics.'])
-            
-            st.markdown(f"""
-            <div class="glass-panel" style="border-left: 4px solid #10b981; background: rgba(16, 185, 129, 0.08); margin-bottom: 24px;">
-                <div style="color: #10b981; font-size: 0.85rem; text-transform: uppercase; font-weight: 800; letter-spacing: 1px; margin-bottom: 4px;">
-                    🧠 MASTER ORCHESTRATION AGENT ROUTING POLICY CORE (A_top)
-                </div>
-                <div style="font-size: 1.4rem; font-weight: bold; color: #f8fafc; margin-bottom: 4px;">
-                    Optimal Model Endpoint Selected: <span style="color: #34d399;">{selected_model.upper()}</span>
-                </div>
-                <div style="color: #a7f3d0; font-size: 1.05rem; font-weight: 600; margin-bottom: 10px;">
-                    Agent Routing Confidence score τ_route = {agent_conf:.2%}
-                </div>
-                <div style="color: #cbd5e1; font-size: 0.95rem; line-height: 1.5;">
-                    <b>Agent Reasoning Chain:</b><br>
-                    • {'<br>• '.join(reasoning_summary[:3])}
-                </div>
-            </div>
-            """, unsafe_allow_html=True)
+        out = run_andi(data, fs, ch_names, file_ext, referral_note or "")
+        decision = out["routing"]
+        selected_model = decision["selected_model"]
+        tel = decision["telemetry"]
 
-        # 2. Execute all models including MRI
-        active_models = model_manager.get_available_models()
-        results = {}
-        
-        st.markdown("<h3 class='gradient-text' style='margin-top: 20px;'>Multi-Modal Neural Ensemble Diagnostics</h3>", unsafe_allow_html=True)
-        
-        cols = st.columns(len(active_models))
-        
-        for idx, model_key in enumerate(active_models):
-            try:
-                prediction = model_manager.predict(data, model_key)
-                results[model_key] = prediction
-                
-                pred_label = prediction['prediction']
-                prob = prediction['probability']
-                model_name = prediction.get('model_used', model_key)
-                
-                with cols[idx]:
-                    st.markdown(f"""
-                    <div class="glass-panel" style="padding: 16px; margin-bottom: 16px; border-top: 4px solid #818cf8; min-height: 250px;">
-                        <div style="color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; margin-bottom: 8px;">{model_name}</div>
-                        <div style="font-size: 1.5rem; font-weight: bold; color: #f8fafc; margin-bottom: 4px;">{pred_label}</div>
-                        <div style="color: #38bdf8; font-size: 1rem; font-weight: 600;">{prob:.2%} Confidence</div>
-                        <div style='height: 10px;'></div>
-                    """, unsafe_allow_html=True)
-                    
-                    if 'class_probabilities' in prediction:
-                        prob_html = "<div class='prob-container'>"
-                        for cls, p_val in prediction['class_probabilities'].items():
-                            prob_html += f"<div style='margin-bottom: 8px;'><div class='prob-label' style='font-size: 0.75rem; margin-bottom: 2px;'><span>{cls}</span><span>{p_val:.1%}</span></div><div class='prob-bar-bg' style='height: 6px;'><div class='prob-bar-fill' style='width: {p_val*100}%;'></div></div></div>"
-                        prob_html += "</div>"
-                        st.markdown(prob_html, unsafe_allow_html=True)
-                        
-                    st.markdown("</div>", unsafe_allow_html=True)
-            except Exception as e:
-                with cols[idx]:
-                    st.error(f"Error in {model_key}: {str(e)}")
-                    
-        # Agentic Comprehensive Patient Analysis
-        st.markdown("<h3 class='gradient-text'>🧠 Virtual CMO Synthesized Clinical Report</h3>", unsafe_allow_html=True)
-        
-        # Logic to synthesize results
-        analysis_parts = []
-        for model_key, res in results.items():
-            pred_label = res.get('prediction', 'Unknown')
-            prob = res.get('probability', 0)
-            
-            if pred_label == 'Error' or pred_label == 'Unknown':
-                continue
-                
-            if model_key == 'bci2a_crdae':
-                analysis_parts.append(f"**Motor Function (BCI):** Cortical mapping shows a {prob:.1%} correlation with **{pred_label}** activation patterns.")
-            elif model_key == 'eeg_pd':
-                if pred_label != "Healthy":
-                    analysis_parts.append(f"**Neurological Biomarkers:** Detected potential **Parkinsonian resting-state oscillations** with {prob:.1%} confidence, requiring clinical follow-up.")
-                else:
-                    analysis_parts.append(f"**Neurological Biomarkers:** Basal ganglia oscillations are within **normal healthy ranges** ({prob:.1%} confidence).")
-            elif model_key == 'neuroformer':
-                desc = {"AD": "Alzheimer's Disease signatures", "CN": "Cognitively Normal temporal dynamics", "FTD": "Frontotemporal Dementia patterns"}
-                analysis_parts.append(f"**Cognitive State:** Deep sequence modeling identified **{desc.get(pred_label, pred_label)}** with {prob:.1%} certainty.")
-            elif model_key == 'brain_tumor_mri':
-                analysis_parts.append(f"**Structural Morphology (MRI mapping):** By converting the signal into a spatial matrix, the spatial CNN detected **{pred_label}** morphological features ({prob:.1%} confidence).")
-            elif model_key == 'spectra_sz':
-                analysis_parts.append(f"**Psychiatric Evaluation:** SPECTRA multi-scale routing analysis detected **{pred_label}** cognitive state signatures ({prob:.1%} confidence).")
-            elif model_key == 'nhrn_pd':
-                if pred_label != "Healthy":
-                    analysis_parts.append(f"**Neuromorphic Resonance Analysis:** The advanced NHRN model detected signs of **Parkinson's Disease** from dynamic cortical resonance patterns ({prob:.1%} confidence).")
-                else:
-                    analysis_parts.append(f"**Neuromorphic Resonance Analysis:** NHRN cortical resonance patterns are within **healthy baseline bounds** ({prob:.1%} confidence).")
-                
-        # Combine
-        final_analysis = "Based on the comprehensive multi-modal agentic evaluation of the provided signal:<br><br>" + "<br><br>".join(analysis_parts)
-        final_analysis += "<br><br><i style='color: #94a3b8;'>This is an AI-generated synthesis and does not substitute a formal medical diagnosis.</i>"
-        
         st.markdown(f"""
-        <div class="glass-panel" style="border-left: 4px solid #c084fc; background: rgba(139, 92, 246, 0.05);">
-            <div style="color: #e2e8f0; font-size: 1.05rem; line-height: 1.6;">
-                {final_analysis}
+        <div class="glass-panel" style="border-left: 4px solid #10b981; background: rgba(16, 185, 129, 0.08); margin-bottom: 24px;">
+            <div style="color: #10b981; font-size: 0.85rem; text-transform: uppercase; font-weight: 800; letter-spacing: 1px; margin-bottom: 4px;">
+                🧠 MASTER ORCHESTRATION AGENT ROUTING POLICY CORE (A_top)
+            </div>
+            <div style="font-size: 1.4rem; font-weight: bold; color: #f8fafc; margin-bottom: 4px;">
+                Model Endpoint Selected: <span style="color: #34d399;">{selected_model.upper()}</span>
+            </div>
+            <div style="color: #a7f3d0; font-size: 1.05rem; font-weight: 600; margin-bottom: 10px;">
+                τ_route = {decision['tau_route']:.2f} &nbsp;|&nbsp; Φ(t) = {decision['phi_gate']} &nbsp;|&nbsp; α_ambig = {decision.get('alpha_ambig', 0):.2f} &nbsp;|&nbsp; γ_guard = {decision['gamma_guard']}
+            </div>
+            <div style="color: #cbd5e1; font-size: 0.95rem; line-height: 1.5;">
+                <b>Telemetry:</b> fs = {fs:g} Hz, duration = {tel['duration']:.1f} s, σ = {tel['sigma']:.2f} µV, H_spec = {tel['h_spec']:.3f}, channels = {tel['c_active']}<br>
+                <b>Agent reasoning:</b> {decision['reasoning']}
             </div>
         </div>
         """, unsafe_allow_html=True)
+
+        names = {"nhrn_pd": "NHRN-PD", "neuroformer": "Neuroformer", "spectra_sz": "SPECTRA-SZ"}
+        st.markdown("<h3 class='gradient-text' style='margin-top: 20px;'>Specialist Classifier Outputs</h3>", unsafe_allow_html=True)
+        cols = st.columns(len(names))
+        for idx, (model_key, model_name) in enumerate(names.items()):
+            res = out["results"].get(model_key)
+            with cols[idx]:
+                if res is None or not res.get("applicable"):
+                    why = "signal rejected by the telemetry gate" if res is None else res.get("reason")
+                    st.markdown(f"""
+                    <div class="glass-panel" style="padding: 16px; margin-bottom: 16px; border-top: 4px solid #475569; min-height: 250px;">
+                        <div style="color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; margin-bottom: 8px;">{model_name}</div>
+                        <div style="font-size: 1.2rem; font-weight: bold; color: #94a3b8;">Not run</div>
+                        <div style="color: #94a3b8; font-size: 0.9rem;">{why}</div>
+                    </div>""", unsafe_allow_html=True)
+                    continue
+                routed = " (routed)" if model_key == selected_model else ""
+                prob_html = "<div class='prob-container'>"
+                for cls, p_val in res['class_probabilities'].items():
+                    prob_html += f"<div style='margin-bottom: 8px;'><div class='prob-label' style='font-size: 0.75rem; margin-bottom: 2px;'><span>{cls}</span><span>{p_val:.1%}</span></div><div class='prob-bar-bg' style='height: 6px;'><div class='prob-bar-fill' style='width: {p_val*100}%;'></div></div></div>"
+                prob_html += "</div>"
+                note = "<div style='color:#fbbf24;font-size:0.8rem;'>Electrode labels missing: standard 10-20 order assumed.</div>" if res.get("channel_order_assumed") else ""
+                st.markdown(f"""
+                <div class="glass-panel" style="padding: 16px; margin-bottom: 16px; border-top: 4px solid #818cf8; min-height: 250px;">
+                    <div style="color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; margin-bottom: 8px;">{model_name}{routed}</div>
+                    <div style="font-size: 1.5rem; font-weight: bold; color: #f8fafc; margin-bottom: 4px;">{res['prediction']}</div>
+                    <div style="color: #38bdf8; font-size: 1rem; font-weight: 600;">{res['probability']:.2%} &nbsp;·&nbsp; {res['n_windows']} windows</div>
+                    <div style='height: 10px;'></div>{prob_html}{note}
+                </div>""", unsafe_allow_html=True)
+
+        st.markdown("<h3 class='gradient-text'>🧠 Virtual CMO Synthesized Clinical Report</h3>", unsafe_allow_html=True)
+        cmo = out["cmo"]
+        report_html = out["report"].replace("\n", "<br>")
+        st.markdown(f"""
+        <div class="glass-panel" style="border-left: 4px solid #c084fc; background: rgba(139, 92, 246, 0.05);">
+            <div style="color: #e2e8f0; font-size: 1.05rem; line-height: 1.6;">
+                {report_html}<br><br>
+                <span style="color:#94a3b8;">δ_conflict = {cmo.get('delta_conflict')} · γ_guard = {cmo.get('gamma_guard')}</span><br>
+                <i style='color: #94a3b8;'>Research prototype output; not a medical diagnosis.</i>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+        if out["guidelines"]:
+            with st.expander("Retrieved guideline passages"):
+                for g in out["guidelines"]:
+                    st.markdown(f"**{g['source']}** (similarity {g['similarity']:.3f})  \n{g['text']}")
+
 
 # --- Main App Logic ---
 
@@ -374,14 +341,19 @@ if app_mode == "🩺 Clinical Diagnosis":
         st.subheader("1. Upload Clinical Data")
         uploaded_file = st.file_uploader("Upload Signal Data (CSV, TXT, NPY, EDF, BDF)", type=['csv', 'txt', 'npy', 'edf', 'bdf'])
         
+        referral_note = st.text_area("Physician referral note", placeholder="e.g. Query Parkinson's disease: resting tremor and bradykinesia.")
         data = None
         data_type = None
         file_name = None
+        fs, ch_names = None, None
         
         if uploaded_file:
-            data, data_type = process_uploaded_file(uploaded_file)
-            st.success(f"Loaded {data_type.upper()} File: {uploaded_file.name}")
-            file_name = uploaded_file.name
+            data, data_type, fs, ch_names = process_uploaded_file(uploaded_file)
+            if data is not None:
+                st.success(f"Loaded {data_type.upper()} File: {uploaded_file.name}")
+                file_name = uploaded_file.name
+                if fs is None:
+                    fs = st.number_input("Sampling rate (Hz) - not stored in this file format", min_value=1.0, value=250.0)
             
     with col2:
         st.subheader("2. Data Visualization")
@@ -398,7 +370,7 @@ if app_mode == "🩺 Clinical Diagnosis":
         st.subheader("3. Agentic Analysis")
         
         if st.button("Start Diagnosis"):
-            run_agentic_analysis(data, file_name, model_manager, agentic_system)
+            run_agentic_analysis(data, file_name, fs, ch_names, referral_note)
 
 elif app_mode == "🧪 Sample Data Analysis":
     st.markdown("---")
@@ -419,8 +391,14 @@ elif app_mode == "🧪 Sample Data Analysis":
         data_type = None
         if selected_file:
             file_path = os.path.join("sample_data", selected_file)
+            fs, ch_names = 250.0, None
             if selected_file.endswith('.csv'):
                 df = pd.read_csv(file_path)
+                if 'Time' in df.columns:
+                    dt = float(np.median(np.diff(df['Time'].values[:1000].astype(float))))
+                    fs = round(1.0 / dt, 3) if dt > 0 else 250.0
+                    df = df.drop(columns=['Time'])
+                ch_names = [str(c) for c in df.columns]
                 data = df.values
                 data_type = 'csv'
             elif selected_file.endswith('.npy'):
@@ -430,8 +408,9 @@ elif app_mode == "🧪 Sample Data Analysis":
             st.success(f"Loaded {selected_file}")
             
             st.markdown("---")
+            sample_referral = st.text_area("Physician referral note", key="sample_referral")
             if st.button("Run Multi-Modal Analysis on Sample"):
-                run_agentic_analysis(data, selected_file, model_manager, agentic_system)
+                run_agentic_analysis(data, selected_file, fs, ch_names, sample_referral)
 
 elif app_mode == "📈 Model Performance":
     st.header("Agentic Model Performance & Benchmarks")
@@ -517,8 +496,10 @@ elif app_mode == "ℹ️ System Info":
     """, unsafe_allow_html=True)
     
     st.markdown("<h3 style='color: #f8fafc; margin-top: 30px; margin-bottom: 15px;'>Live Model Status Monitor</h3>", unsafe_allow_html=True)
-    status = model_manager.get_model_status()
-    
+    from models.andi_pipeline import classifier_status
+    status = dict(model_manager.get_model_status()) if model_manager is not None else {}
+    status.update(classifier_status())
+
     cols = st.columns(4)
     for idx, (model_name, is_ready) in enumerate(status.items()):
         color = "#10b981" if is_ready else "#ef4444"

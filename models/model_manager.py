@@ -491,8 +491,8 @@ class ModelManager:
     
     def get_model_status(self) -> Dict[str, bool]:
         """Get status of all models."""
-        # Always return True since we have simple fallbacks
-        return {key: True for key in self.model_paths.keys()}
+        # True only for models whose trained weights were actually loaded (untrained demo fallbacks do not count)
+        return {key: key in self.models for key in self.model_paths.keys()}
     
     def get_model_info(self, model_key: str) -> Dict[str, Any]:
         """Get information about a specific model."""

@@ -16,7 +16,9 @@ Reference: ANDI Architecture Specification (Manuscript Under Peer Review)
 """
 
 import os
+import re
 import json
+import functools
 import numpy as np
 from typing import Dict, Any, List, Tuple, Optional
 import logging
@@ -42,6 +44,9 @@ SIGMOID_A0 = 0.50
 
 DELTA_CONFLICT_THRESHOLD = 0.40
 
+TOP_K_GUIDELINES = 5   # k in G = {g_1..g_k}
+TITAN_EMBED_MODEL_ID = os.getenv("TITAN_EMBED_MODEL_ID", "amazon.titan-embed-text-v1")  # 1536-d e_q
+
 M_HC   = "healthy_control"
 M_PD   = "nhrn_pd"
 M_AD   = "neuroformer"
@@ -50,8 +55,8 @@ M_NULL = "uncertain"
 
 CLINICAL_KEYWORDS: Dict[str, List[str]] = {
     M_HC: ["healthy", "control", "normal", "cognitively normal", "cn", "baseline", "routine"],
-    M_PD: ["parkinson", "pd", "tremor", "beta", "basal ganglia", "dopaminergic", "motor", "resonance"],
-    M_AD: ["alzheimer", "ad", "dementia", "ftd", "frontotemporal", "theta", "synaptic", "cognitive decline"],
+    M_PD: ["parkinson", "pd", "tremor", "beta", "basal ganglia", "dopaminergic", "motor", "resonance", "bradykinesia", "rigidity"],
+    M_AD: ["alzheimer", "ad", "dementia", "ftd", "frontotemporal", "theta", "synaptic", "cognitive decline", "memory"],
     M_SZ: ["schizophrenia", "sz", "psychosis", "gamma", "phase coupling", "auditory", "hallucination"],
 }
 
@@ -134,20 +139,76 @@ def _r1(model: str, file_type: str) -> float:
 def _r2(model: str, c_active: int) -> float:
     return float(min(1.0, c_active / C_TARGET.get(model, 19)))
 
-def _r3(model: str, referral: Any) -> float:
+def _referral_text(referral: Any) -> str:
+    """Physician referral note q. Dict contexts contribute only their note fields, never the filename."""
     if isinstance(referral, dict):
-        text = " ".join(str(v) for v in referral.values()).lower()
-    else:
-        text = str(referral or "").lower()
+        return str(referral.get("referral_text") or referral.get("referral") or referral.get("note") or "")
+    return str(referral or "")
+
+
+_EMBED_AVAILABLE = True
+
+
+@functools.lru_cache(maxsize=512)
+def _embed(text: str) -> Optional[tuple]:
+    """e = Embed(text) with amazon.titan-embed-text-v1 on Bedrock; None when Bedrock is not configured."""
+    global _EMBED_AVAILABLE
+    if not _EMBED_AVAILABLE or not text.strip():
+        return None
+    try:
+        import boto3
+        client = boto3.client("bedrock-runtime", region_name=os.getenv("AWS_REGION", "us-east-1"))
+        res = client.invoke_model(modelId=TITAN_EMBED_MODEL_ID, contentType="application/json",
+                                  accept="application/json", body=json.dumps({"inputText": text}))
+        return tuple(json.loads(res["body"].read())["embedding"])
+    except Exception as e:
+        _EMBED_AVAILABLE = False   # do not retry on every call once Bedrock is known to be unavailable
+        logger.info(f"Titan embeddings unavailable ({e}); using whole-word keyword matching")
+        return None
+
+
+def _cosine(a, b) -> float:
+    a, b = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    return float(a @ b / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-12))
+
+
+def _keyword_hits(model: str, text: str) -> List[str]:
+    t = text.lower()
+    return [k for k in CLINICAL_KEYWORDS.get(model, []) if re.search(r"\b" + re.escape(k) + r"\b", t)]
+
+
+def _r3(model: str, referral: Any) -> float:
+    """R3 = max_k CosineSim(e_q, e_keyword^(m)) with Titan embeddings; whole-word keyword matching otherwise."""
+    text = _referral_text(referral)
     kws = CLINICAL_KEYWORDS.get(model, [])
-    if not kws:
+    if not kws or not text.strip():
         return 0.0
-    matched = [k for k in kws if k in text]
+    e_q = _embed(text)
+    if e_q is not None:
+        sims = [_cosine(e_q, e_k) for e_k in (_embed(k) for k in kws) if e_k is not None]
+        if sims:
+            return float(np.clip(max(sims), 0.0, 1.0))
+    matched = _keyword_hits(model, text)
     if len(matched) >= 2:
         return 1.0
     elif len(matched) == 1:
         return 0.90
     return 0.0
+
+
+def compute_alpha_ambig(referral: Any) -> float:
+    """
+    Referral ambiguity index alpha_ambig in [0, 1]: normalised entropy of the distribution of
+    whole-word clinical-keyword matches over the four targets.
+    0 = the note points to a single target; 1 = no target terms, or terms spread evenly across targets.
+    """
+    text = _referral_text(referral)
+    counts = np.array([len(_keyword_hits(m, text)) for m in ALL_MODELS], dtype=float)
+    if counts.sum() == 0:
+        return 1.0
+    p = counts / counts.sum()
+    p = p[p > 0]
+    return float(max(0.0, -(p * np.log(p)).sum() / np.log(len(ALL_MODELS))))
 
 def _r4(h_spec: float, c_active: int) -> float:
     return float(min(1.0, max(0.0, 0.60 * h_spec + 0.40 * (c_active / C_MAX))))
@@ -226,28 +287,49 @@ CLINICAL_GUIDELINES: Dict[str, Dict[str, str]] = {
 }
 
 
-def retrieve_clinical_guidelines(query_text: str, top_k: int = 2) -> List[Dict[str, Any]]:
-    """
-    Vector search engine over indexed AAN, WHO, and IWG clinical guidelines.
-    Connects to Pinecone vector DB if PINECONE_API_KEY is available;
-    otherwise uses high-precision normalized term-vector cosine similarity engine.
-    """
-    pinecone_key = os.getenv("PINECONE_API_KEY")
-    if pinecone_key:
-        try:
-            from pinecone import Pinecone
-            pc = Pinecone(api_key=pinecone_key)
-            index = pc.Index(os.getenv("PINECONE_INDEX_NAME", "andi-clinical-guidelines"))
-            # If embedding model available in AWS, query Pinecone vector index
-            # Otherwise falls through to local vector engine
-        except Exception as e:
-            logger.debug(f"Pinecone query bypassed: {e}")
+def _pinecone_index():
+    from pinecone import Pinecone
+    pc = Pinecone(api_key=os.environ["PINECONE_API_KEY"])
+    return pc.Index(os.getenv("PINECONE_INDEX_NAME", "andi-clinical-guidelines"))
 
-    # Built-in local vector similarity engine over guideline corpus
-    q_words = set(str(query_text).lower().split())
+
+def index_clinical_guidelines() -> int:
+    """Upsert the guideline corpus K into Pinecone as Titan embeddings (run once per corpus update)."""
+    vectors = []
+    for gid, g in CLINICAL_GUIDELINES.items():
+        e = _embed(g["text"])
+        if e is None:
+            raise RuntimeError("Titan embeddings unavailable: configure AWS credentials for Bedrock first.")
+        vectors.append({"id": gid, "values": list(e),
+                        "metadata": {"condition": g["condition"], "source": g["source"], "text": g["text"]}})
+    _pinecone_index().upsert(vectors=vectors)
+    return len(vectors)
+
+
+def retrieve_clinical_guidelines(query_text: str, top_k: int = TOP_K_GUIDELINES) -> List[Dict[str, Any]]:
+    """
+    G = top-k guideline passages by cos(e_q, e_g) over the AAN / WHO / IWG corpus K.
+    Uses the Pinecone index of Titan embeddings when PINECONE_API_KEY and Bedrock are configured;
+    otherwise falls back to local lexical cosine similarity over the same corpus.
+    """
+    if os.getenv("PINECONE_API_KEY"):
+        e_q = _embed(str(query_text))
+        if e_q is not None:
+            try:
+                res = _pinecone_index().query(vector=list(e_q), top_k=top_k, include_metadata=True)
+                return [{"guideline_id": m["id"], "condition": m["metadata"]["condition"], "similarity": float(m["score"]),
+                         "source": m["metadata"]["source"], "text": m["metadata"]["text"]} for m in res["matches"]]
+            except Exception as e:
+                logger.info(f"Pinecone query failed ({e}); using local retrieval")
+
+    # Local lexical cosine similarity over the guideline corpus (content words only)
+    stop = {"a", "an", "and", "the", "of", "in", "on", "with", "for", "to", "by", "or", "is", "are", "was", "were",
+            "be", "as", "at", "from", "that", "this", "it", "its", "has", "had", "have", "over", "after", "please"}
+    tok = lambda s: set(re.findall(r"[a-z0-9]+", str(s).lower())) - stop
+    q_words = tok(query_text)
     scored = []
     for gid, g in CLINICAL_GUIDELINES.items():
-        doc_words = set(g["text"].lower().split())
+        doc_words = tok(g["text"])
         inter = q_words.intersection(doc_words)
         sim = len(inter) / (np.sqrt(max(1, len(q_words)) * len(doc_words)) + 1e-8)
         scored.append({
@@ -328,9 +410,13 @@ class AgenticDecisionSystem:
         logger.info(f"AgenticDecisionSystem | RAG={'ON' if use_rag else 'HEURISTIC-ONLY'}")
 
     def decide_model(self, data: np.ndarray, file_type: str,
-                     referral_text: str = "", alpha_ambig: float = 0.50,
+                     referral_text: str = "", alpha_ambig: Optional[float] = None,
                      fs: float = 250.0) -> Dict[str, Any]:
-        """Full A_top pipeline. Returns routing decision dict."""
+        """Full A_top pipeline. Returns routing decision dict.
+        data must be in microvolts; fs is the recording's sampling rate (Hz).
+        alpha_ambig is computed from the referral note when not supplied."""
+        if alpha_ambig is None:
+            alpha_ambig = compute_alpha_ambig(referral_text)
 
         # Step 1 — Telemetry
         telem = extract_telemetry(data, fs=fs)
@@ -350,12 +436,13 @@ class AgenticDecisionSystem:
                 'signal_quality': 'low (rejected by Phi(t))'
             }
             return {"selected_model": M_NULL, "tau_route": 0.0, "gamma_guard": 1,
-                    "telemetry": telem, "phi_gate": 0, "lambda_rag": lambda_rag(alpha_ambig),
+                    "telemetry": telem, "phi_gate": 0, "alpha_ambig": round(alpha_ambig, 4),
+                    "lambda_rag": lambda_rag(alpha_ambig),
                     "utility_scores": {}, "reasoning": reason, "confidence": 0.0, "all_scores": {},
                     "data_characteristics": data_chars}
 
-        # Step 3 — Lambda mixing weight
-        lam = lambda_rag(alpha_ambig)
+        # Step 3 — Lambda mixing weight (0 in heuristic-only mode, i.e. when the RAG branch is not available)
+        lam = lambda_rag(alpha_ambig) if self.use_rag else 0.0
         lam_h = 1.0 - lam
 
         # Step 4 — Heuristic branch
@@ -393,6 +480,7 @@ class AgenticDecisionSystem:
         }
         return {"selected_model": selected, "tau_route": round(tau,4),
                 "gamma_guard": gamma, "telemetry": telem, "phi_gate": phi,
+                "alpha_ambig": round(alpha_ambig,4),
                 "lambda_rag": round(lam,4), "utility_scores": utility_scores,
                 "reasoning": reasoning, "confidence": round(tau,4),
                 "all_scores": {k: round(v,4) for k,v in utility_scores.items()},
@@ -422,8 +510,8 @@ class AgenticDecisionSystem:
         Evaluates EEG telemetry, spectral entropy quality gate, and similarity
         between physician referral notes and clinical guidelines (AAN, IWG, WHO).
         """
-        ref_text = " ".join(str(v) for v in referral.values()) if isinstance(referral, dict) else str(referral or "")
-        guidelines = retrieve_clinical_guidelines(ref_text, top_k=2)
+        ref_text = _referral_text(referral)
+        guidelines = retrieve_clinical_guidelines(ref_text, top_k=TOP_K_GUIDELINES)
         return invoke_bedrock_agent(ref_text, telem, guidelines)
 
     # Legacy compatibility
