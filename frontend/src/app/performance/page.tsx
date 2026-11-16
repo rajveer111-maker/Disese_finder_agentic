@@ -23,33 +23,40 @@ import {
   Radar
 } from 'recharts';
 
-// Data for charts
+// All numbers below are from the ANDI manuscript (666 uploads, 446 participants, leave-one-participant-out;
+// paper_reproduction/andi_final.json and pipeline_latency.json).
 const modelMetrics = [
-  { name: 'NHRN-PD', Accuracy: 88.5, F1: 89.0, Sensitivity: 88.9, Specificity: 89.2, Latency: 215 },
-  { name: 'SPECTRA-SZ', Accuracy: 85.0, F1: 85.2, Sensitivity: 84.4, Specificity: 86.1, Latency: 185 },
-  { name: 'Neuroformer', Accuracy: 82.0, F1: 83.1, Sensitivity: 82.2, Specificity: 84.0, Latency: 310 },
-  { name: 'Ensemble Avg.', Accuracy: 85.2, F1: 85.8, Sensitivity: 85.2, Specificity: 86.4, Latency: 237 },
-  { name: 'Agentic System', Accuracy: 96.3, F1: 96.0, Sensitivity: 96.3, Specificity: 97.1, Latency: 800 },
+  { name: 'Fixed rules', Accuracy: 52.9, F1: 55.2 },
+  { name: 'Monolithic (EEG)', Accuracy: 67.0, F1: 68.6 },
+  { name: 'Monolithic (+quality)', Accuracy: 76.4, F1: 79.1 },
+  { name: 'ANDI agent', Accuracy: 85.4, F1: 89.2 },
 ];
 
+// Measured end-to-end latency on one CPU, median (s)
+const latencyMetrics = [
+  { name: '60-s upload, 19 ch', Latency: 0.15 },
+  { name: '60-s upload, 40 ch', Latency: 2.42 },
+  { name: 'Full recording, 19 ch', Latency: 3.11 },
+  { name: 'Full recording, 40 ch', Latency: 47.53 },
+];
+
+// ANDI class-wise results (%)
 const modelComparisons = [
-  { subject: 'Accuracy', NHRN_PD: 88.5, SPECTRA_SZ: 85.0, Neuroformer: 82.0, fullMark: 100 },
-  { subject: 'Sensitivity', NHRN_PD: 88.9, SPECTRA_SZ: 84.4, Neuroformer: 82.2, fullMark: 100 },
-  { subject: 'Specificity', NHRN_PD: 89.2, SPECTRA_SZ: 86.1, Neuroformer: 84.0, fullMark: 100 },
-  { subject: 'F1-Score', NHRN_PD: 89.0, SPECTRA_SZ: 85.2, Neuroformer: 83.1, fullMark: 100 },
-  { subject: 'Calibration', NHRN_PD: 97.6, SPECTRA_SZ: 97.6, Neuroformer: 97.6, fullMark: 100 },
+  { subject: 'Sensitivity', NHRN_PD: 84.4, SPECTRA_SZ: 96.0, Neuroformer: 97.2, fullMark: 100 },
+  { subject: 'Specificity', NHRN_PD: 89.1, SPECTRA_SZ: 98.6, Neuroformer: 100.0, fullMark: 100 },
+  { subject: 'Precision', NHRN_PD: 74.1, SPECTRA_SZ: 90.0, Neuroformer: 100.0, fullMark: 100 },
+  { subject: 'F1-Score', NHRN_PD: 79.0, SPECTRA_SZ: 92.9, Neuroformer: 98.6, fullMark: 100 },
 ];
 
-// Interactive confusion matrix data
-// Real confusion matrix from empirical_analysis_results.json (N=420 samples)
+// Five-class confusion matrices, row percentages (Fig. 3 of the manuscript)
 const agenticMatrix = {
-  classes: ['Healthy', 'PD', 'AD', 'SZ', 'Uncertain (Rejected)'],
+  classes: ['Healthy', 'PD', 'AD', 'SZ', 'Uncertain'],
   values: [
-    [85, 0, 0, 2, 3],  // True Healthy (90 samples)
-    [0, 90, 0, 0, 0],  // True Parkinson's (90 samples, 100% sensitivity)
-    [0, 0, 90, 0, 0],  // True Alzheimer's (90 samples, 100% sensitivity)
-    [0, 0, 0, 84, 6],  // True Schizophrenia (90 samples)
-    [0, 0, 0, 0, 60]   // Out-of-Domain / Corrupted (60 samples, 100% rejection)
+    [73, 23, 0, 4, 0],   // 224 healthy uploads
+    [16, 84, 0, 0, 0],   // 180 PD
+    [3, 0, 97, 0, 0],    // 72 AD
+    [4, 0, 0, 96, 0],    // 75 SZ
+    [2, 1, 0, 0, 97]     // 115 corrupted
   ]
 };
 
@@ -64,38 +71,41 @@ const bciMatrix = {
 };
 
 const pdMatrix = {
-  classes: ['Healthy', "Parkinson's"],
+  classes: ['Healthy', 'PD', 'AD', 'SZ', 'Uncertain'],
   values: [
-    [93, 7],  // True Healthy
-    [6, 94]   // True Parkinson's
+    [60, 24, 5, 11, 0],
+    [19, 81, 0, 0, 0],
+    [17, 0, 83, 0, 0],
+    [20, 0, 0, 80, 0],
+    [1, 3, 1, 0, 95]
   ]
 };
 
-// Research papers from the springer_paper directory
+// Publications
 const literature = [
   {
     title: "ANDI: Agentic Neurological Disorder Identifier — A Multi-Agent Decision Support Framework for EEG-Based Diagnosis",
-    journal: "Springer LNCS (Camera-Ready 2026)",
-    abstract: "Presents ANDI, an automated clinical decision support framework employing a Master Orchestration Agent (A_top) on AWS Bedrock with spectral-entropy quality gates Φ(t), Pinecone RAG guideline retrieval, and three specialized neural classifiers (NHRN-PD, Neuroformer, SPECTRA-SZ). Evaluated on N=420 recordings: 96.3% system accuracy, ECE=0.024, 0.8s latency, 100% out-of-domain rejection.",
-    citations: "Camera-Ready (2026)",
-    doi: "10.1007/springer.2026.andi",
+    journal: "Manuscript under review (2026)",
+    abstract: "ANDI combines a spectral-entropy quality gate, referral routing, and the NHRN-PD, Neuroformer, and SPECTRA-SZ specialists with a learned arbiter. On 666 60-s uploads from 446 participants in six public cohorts (leave-one-participant-out), it reached 85.4% five-class accuracy (89.6% balanced, kappa 0.81) against 76.4% for a monolithic classifier, and recognised 97.4% of corrupted input.",
+    citations: "Under review",
+    doi: "not yet assigned",
     authors: "Rajveer S. Lalawat, Edwin C. Kan, Albert Chih-Chieh Yang"
   },
   {
     title: "NeuroFormer: A Deep Learning Framework for Alzheimer's Detection Using EEG Signals",
-    journal: "IEEE Trans. Biomedical & Health Informatics (2025)",
-    abstract: "Presents the NeuroFormer model, a multi-head sequence transformer tracking temporal cognitive decline signatures in EEG signals. Achieves 82.0% accuracy across AD, CN, and FTD categories using sequence attention mapping on 19-channel EEG recordings.",
+    journal: "IEEE J. Biomed. Health Inform. (2025)",
+    abstract: "Presents the NeuroFormer model, a transformer that classifies 19-channel EEG into Alzheimer's disease, cognitively normal, and frontotemporal dementia.",
     citations: "IEEE JBHI 2025",
     doi: "10.1109/JBHI.2025.3601658",
     authors: "Rajveer S. Lalawat et al."
   },
   {
-    title: "NHRN-PD: Neuromorphic Hierarchical Resonance Network for Parkinson's Disease Detection",
-    journal: "npj Digital Medicine (Under Review)",
-    abstract: "Neuromorphic beta-band (13-30Hz) resonance network achieving 88.5% accuracy and 100% sensitivity on PD detection through basal ganglia-cortical loop oscillatory synchronization analysis from 19-channel EEG recordings.",
-    citations: "Under Review",
-    doi: "npj-dm.2026.nhrn",
-    authors: "Rajveer S. Lalawat et al."
+    title: "NHRN: A Neuromorphic Hierarchical Resonance Network for EEG-Based Parkinson's Disease Classification",
+    journal: "npj Digital Medicine (accepted)",
+    abstract: "Presents NHRN, a neuromorphic hierarchical resonance network for Parkinson's disease classification from 40-channel resting EEG.",
+    citations: "Accepted (2026)",
+    doi: "10.21203/rs.3.rs-9477612/v1 (preprint)",
+    authors: "Rajveer S. Lalawat, N. Kushwaha, Albert C.-C. Yang"
   }
 ];
 
@@ -115,7 +125,7 @@ export default function PerformancePage() {
           <span>System Benchmarks & Research</span>
         </h1>
         <p className="text-slate-400 font-light mt-2 max-w-xl text-sm md:text-base">
-          Verify clinical model accuracies, response times, classification grids, and background literature metrics.
+          Results of the ANDI manuscript: five-class accuracy against comparison systems, measured latency, confusion matrices, and publications.
         </p>
       </div>
 
@@ -127,7 +137,7 @@ export default function PerformancePage() {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="font-display font-bold text-base text-white">Diagnostics Performance Comparison</h3>
-              <span className="text-xs text-slate-500">Accuracy & F1 Score across different neural sub-systems</span>
+              <span className="text-xs text-slate-500">Five-class accuracy and macro-F1, leave-one-participant-out (446 participants)</span>
             </div>
             <TrendingUp className="w-5 h-5 text-primary-purple" />
           </div>
@@ -136,7 +146,7 @@ export default function PerformancePage() {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={modelMetrics} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
                 <XAxis dataKey="name" stroke="#64748b" tickLine={false} />
-                <YAxis domain={[80, 100]} stroke="#64748b" tickLine={false} />
+                <YAxis domain={[0, 100]} stroke="#64748b" tickLine={false} />
                 <Tooltip 
                   contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }}
                   labelStyle={{ fontWeight: 'bold', color: '#fff' }}
@@ -164,22 +174,22 @@ export default function PerformancePage() {
           <div className="flex items-center justify-between" style={{ marginBottom: '1rem' }}>
             <div>
               <h3 className="font-display font-bold text-base text-white">Inference Latency</h3>
-              <span className="text-xs text-slate-500">Execution time per signal epoch</span>
+              <span className="text-xs text-slate-500">Measured end to end, median</span>
             </div>
             <Clock className="w-5 h-5 text-accent-cyan" />
           </div>
 
           <div className="flex flex-col font-mono" style={{ gap: '1rem' }}>
-            {modelMetrics.map((model) => (
+            {latencyMetrics.map((model) => (
               <div key={model.name} className="flex flex-col" style={{ gap: '0.25rem' }}>
                 <div className="flex justify-between text-xs">
                   <span className="text-slate-300 font-semibold">{model.name}</span>
-                  <span className="text-accent-cyan font-bold">{model.Latency} ms</span>
+                  <span className="text-accent-cyan font-bold">{model.Latency} s</span>
                 </div>
                 <div className="w-full bg-white/5 border border-white/10 h-2.5 rounded-full overflow-hidden">
                   <motion.div 
                     initial={{ width: 0 }}
-                    animate={{ width: `${(model.Latency / 350) * 100}%` }}
+                    animate={{ width: `${Math.max((model.Latency / 47.53) * 100, 1)}%` }}
                     transition={{ duration: 1 }}
                     className="h-full bg-gradient-to-r from-accent-cyan to-primary-purple"
                   />
@@ -189,7 +199,7 @@ export default function PerformancePage() {
           </div>
 
           <div className="text-[10px] text-slate-500 font-semibold tracking-wider text-center uppercase mt-6 pt-4 border-t border-white/5">
-            Benchmarks recorded on Intel Xeon CPU @ 3.4GHz
+            Local pipeline on one CPU; cloud calls not included
           </div>
         </div>
       </div>
@@ -202,7 +212,7 @@ export default function PerformancePage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h3 className="font-display font-bold text-base text-white">Consensus Confusion Matrix</h3>
-              <span className="text-xs text-slate-500">True Class vs Predicted Class distribution ratios</span>
+              <span className="text-xs text-slate-500">Row percentages, leave-one-participant-out (666 uploads)</span>
             </div>
             
             {/* Matrix selector */}
@@ -213,7 +223,7 @@ export default function PerformancePage() {
                   selectedMatrix === 'agentic' ? 'bg-primary-purple text-white font-bold shadow' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                Agentic 5x5 (Unified)
+                ANDI agent
               </button>
               <button
                 onClick={() => setSelectedMatrix('pd')}
@@ -221,7 +231,7 @@ export default function PerformancePage() {
                   selectedMatrix === 'pd' ? 'bg-primary-purple text-white shadow' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                Parkinson&apos;s (2x2)
+                Monolithic
               </button>
             </div>
           </div>
@@ -291,8 +301,8 @@ export default function PerformancePage() {
         <div className="glass-panel flex flex-col justify-between" style={{ padding: '2rem' }}>
           <div className="flex items-center justify-between" style={{ marginBottom: '1rem' }}>
             <div>
-              <h3 className="font-display font-bold text-base text-white">Sub-System Coherence</h3>
-              <span className="text-xs text-slate-500">Ensemble characteristics layout</span>
+              <h3 className="font-display font-bold text-base text-white">Class-Wise Results</h3>
+              <span className="text-xs text-slate-500">ANDI agent, PD / AD / SZ classes (%)</span>
             </div>
             <Layers className="w-5 h-5 text-primary-purple" />
           </div>
@@ -305,9 +315,9 @@ export default function PerformancePage() {
                 <Tooltip 
                   contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }}
                 />
-                <Radar name="NHRN-PD" dataKey="NHRN_PD" stroke="hsl(265 89% 66%)" fill="hsl(265 89% 66%)" fillOpacity={0.2} />
-                <Radar name="SPECTRA-SZ" dataKey="SPECTRA_SZ" stroke="hsl(160 84% 55%)" fill="hsl(160 84% 55%)" fillOpacity={0.2} />
-                <Radar name="Neuroformer" dataKey="Neuroformer" stroke="hsl(340 82% 59%)" fill="hsl(340 82% 59%)" fillOpacity={0.15} />
+                <Radar name="PD" dataKey="NHRN_PD" stroke="hsl(265 89% 66%)" fill="hsl(265 89% 66%)" fillOpacity={0.2} />
+                <Radar name="SZ" dataKey="SPECTRA_SZ" stroke="hsl(160 84% 55%)" fill="hsl(160 84% 55%)" fillOpacity={0.2} />
+                <Radar name="AD" dataKey="Neuroformer" stroke="hsl(340 82% 59%)" fill="hsl(340 82% 59%)" fillOpacity={0.15} />
               </RadarChart>
             </ResponsiveContainer>
           </div>
@@ -315,15 +325,15 @@ export default function PerformancePage() {
           <div className="flex items-center justify-center gap-4 text-xs font-mono border-t border-white/5 pt-4">
             <div className="flex items-center gap-1.5">
               <div className="w-2.5 h-2.5 rounded bg-primary-purple" />
-              <span className="text-slate-400">NHRN-PD</span>
+              <span className="text-slate-400">PD</span>
             </div>
             <div className="flex items-center gap-1.5">
               <div className="w-2.5 h-2.5 rounded bg-accent-cyan" />
-              <span className="text-slate-400">SPECTRA-SZ</span>
+              <span className="text-slate-400">SZ</span>
             </div>
             <div className="flex items-center gap-1.5">
               <div className="w-2.5 h-2.5 rounded bg-pink-500" />
-              <span className="text-slate-400">Neuroformer</span>
+              <span className="text-slate-400">AD</span>
             </div>
           </div>
         </div>

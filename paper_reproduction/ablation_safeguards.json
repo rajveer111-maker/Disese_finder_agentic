@@ -1,0 +1,89 @@
+{
+  "montage_check": {
+    "n_recordings": 88,
+    "channels_found": 19,
+    "with_check_not_applicable": 88,
+    "without_check_called_PD": 0,
+    "without_check_false_PD_rate": 0.0,
+    "without_check_by_group": {
+      "A": {
+        "n": 36,
+        "called_PD": 0,
+        "median_pPD": 0.39979957044124603
+      },
+      "C": {
+        "n": 29,
+        "called_PD": 0,
+        "median_pPD": 0.398038387298584
+      },
+      "F": {
+        "n": 23,
+        "called_PD": 0,
+        "median_pPD": 0.4051368534564972
+      }
+    },
+    "median_pPD": 0.39979957044124603
+  },
+  "quality_gate": {
+    "ds002778|flatline": {
+      "n": 46,
+      "gate_rejection_rate": 1.0,
+      "without_gate_output_produced": 46,
+      "without_gate_label_changed_rate": 0.8260869565217391,
+      "without_gate_mean_abs_change_in_p": 0.4218226664740106,
+      "without_gate_disease_call_rate": 0.0,
+      "with_gate_inputs_reaching_classifier": 0,
+      "with_gate_label_changed_among_passed": null
+    },
+    "ds002778|line_50Hz": {
+      "n": 46,
+      "gate_rejection_rate": 1.0,
+      "without_gate_output_produced": 46,
+      "without_gate_label_changed_rate": 0.17391304347826086,
+      "without_gate_mean_abs_change_in_p": 0.13525797167549963,
+      "without_gate_disease_call_rate": 0.6521739130434783,
+      "with_gate_inputs_reaching_classifier": 0,
+      "with_gate_label_changed_among_passed": null
+    },
+    "ds002778|line_60Hz": {
+      "n": 46,
+      "gate_rejection_rate": 0.0,
+      "without_gate_output_produced": 46,
+      "without_gate_label_changed_rate": 0.15217391304347827,
+      "without_gate_mean_abs_change_in_p": 0.11999345700378003,
+      "without_gate_disease_call_rate": 0.6739130434782609,
+      "with_gate_inputs_reaching_classifier": 46,
+      "with_gate_label_changed_among_passed": 0.15217391304347827
+    },
+    "ds004504|flatline": {
+      "n": 88,
+      "gate_rejection_rate": 1.0,
+      "without_gate_output_produced": 88,
+      "without_gate_label_changed_rate": 0.5909090909090909,
+      "without_gate_mean_abs_change_in_p": 0.3918056265366348,
+      "without_gate_disease_call_rate": 0.8068181818181818,
+      "with_gate_inputs_reaching_classifier": 0,
+      "with_gate_label_changed_among_passed": null
+    },
+    "ds004504|line_50Hz": {
+      "n": 88,
+      "gate_rejection_rate": 1.0,
+      "without_gate_output_produced": 88,
+      "without_gate_label_changed_rate": 0.5909090909090909,
+      "without_gate_mean_abs_change_in_p": 0.4453263303942301,
+      "without_gate_disease_call_rate": 1.0,
+      "with_gate_inputs_reaching_classifier": 0,
+      "with_gate_label_changed_among_passed": null
+    },
+    "ds004504|line_60Hz": {
+      "n": 88,
+      "gate_rejection_rate": 0.0,
+      "without_gate_output_produced": 88,
+      "without_gate_label_changed_rate": 0.625,
+      "without_gate_mean_abs_change_in_p": 0.3257268960164352,
+      "without_gate_disease_call_rate": 0.045454545454545456,
+      "with_gate_inputs_reaching_classifier": 88,
+      "with_gate_label_changed_among_passed": 0.625
+    }
+  }
+}

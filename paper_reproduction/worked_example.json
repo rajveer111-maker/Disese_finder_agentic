@@ -1,0 +1,96 @@
+{
+  "file": "sample_data\\SZ_data\\ASZED_extracted\\ASZED-153\\ASZED\\version_1.1\\node_1\\subset_1\\subject_10\\1\\Phase 2.edf",
+  "fs": 200.0,
+  "n_channels": 19,
+  "note": "First-episode psychosis with auditory hallucinations.",
+  "rows": {
+    "valid": {
+      "h_spec": 0.749,
+      "sigma": 209.12,
+      "c_active": 19,
+      "gate": 1,
+      "targets": {
+        "Healthy baseline": {
+          "wR": [
+            0.25,
+            0.25,
+            0.0,
+            0.114
+          ],
+          "U": 0.614
+        },
+        "PD (NHRN-PD)": {
+          "wR": [
+            0.25,
+            0.216,
+            0.0,
+            0.114
+          ],
+          "U": 0.58
+        },
+        "AD (Neuroformer)": {
+          "wR": [
+            0.25,
+            0.25,
+            0.0,
+            0.114
+          ],
+          "U": 0.614
+        },
+        "SZ (SPECTRA-SZ)": {
+          "wR": [
+            0.25,
+            0.25,
+            0.3,
+            0.114
+          ],
+          "U": 0.914
+        }
+      }
+    },
+    "degraded_50Hz": {
+      "h_spec": 0.078,
+      "sigma": 768.46,
+      "c_active": 19,
+      "gate": 0,
+      "targets": {
+        "Healthy baseline": {
+          "wR": [
+            0.25,
+            0.25,
+            0.0,
+            0.033
+          ],
+          "U": 0.533
+        },
+        "PD (NHRN-PD)": {
+          "wR": [
+            0.25,
+            0.216,
+            0.0,
+            0.033
+          ],
+          "U": 0.499
+        },
+        "AD (Neuroformer)": {
+          "wR": [
+            0.25,
+            0.25,
+            0.0,
+            0.033
+          ],
+          "U": 0.533
+        },
+        "SZ (SPECTRA-SZ)": {
+          "wR": [
+            0.25,
+            0.25,
+            0.3,
+            0.033
+          ],
+          "U": 0.833
+        }
+      }
+    }
+  }
+}

@@ -59,13 +59,14 @@ except Exception as e:
     logger.error(f"Failed to initialize AgenticDecisionSystem: {e}")
     agentic_system = None
 
-# Sample case file mappings aligned with current workspace sample data
+# Example cases: real 60-s excerpts from public cohorts (see example_cases/make_example_cases.py)
+_EX = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'example_cases')
 CASE_FILE_MAPPING = {
-    'case-1': ('sample_data/eeg_parkinsons.csv', 'csv'),
-    'case-2': ('sample_data/eeg_alzheimers.csv', 'csv'),
-    'case-3': ('sample_data/sz/sz_sample_001.csv', 'csv'),
-    'case-4': ('sample_data/eeg_healthy.csv', 'csv'),
-    'case-5': ('sample_data/corrupted/corrupted_sample_001.csv', 'csv')
+    'case-1': (os.path.join(_EX, 'PD_ds002778_sub-pd11_medOFF_60s.edf'), 'edf'),
+    'case-2': (os.path.join(_EX, 'AD_ds004504_sub-001_eyesclosed_60s.edf'), 'edf'),
+    'case-3': (os.path.join(_EX, 'SZ_ASZED_subject_10_phase2_35s.edf'), 'edf'),
+    'case-4': (os.path.join(_EX, 'HC_ds004504_sub-037_eyesclosed_60s.edf'), 'edf'),
+    'case-5': (os.path.join(_EX, 'Corrupted_50Hz_ds004504_sub-037_60s.edf'), 'edf')
 }
 
 def _fs_from_time_column(df: pd.DataFrame) -> Optional[float]:
@@ -142,6 +143,11 @@ def load_case_data(case_id: str) -> tuple:
         elif data_type == 'npy':
             data = np.load(file_path)
             return data, 'npy', None, None
+        elif data_type == 'edf':
+            with open(file_path, 'rb') as fh:
+                return process_file_bytes(fh.read(), file_path)
+    except HTTPException:
+        raise
     except Exception as e:
         logger.error(f"Error reading case file: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to load case payload: {str(e)}")
@@ -337,6 +343,13 @@ async def run_diagnose(
     }
 
 
+# Single-container demo: serve the statically exported dashboard (frontend/out) from the same server as the API
+_DASHBOARD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "frontend", "out")
+if os.path.isdir(_DASHBOARD):
+    from fastapi.staticfiles import StaticFiles
+    app.mount("/", StaticFiles(directory=_DASHBOARD, html=True), name="dashboard")
+
+
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    uvicorn.run(app, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8000")))

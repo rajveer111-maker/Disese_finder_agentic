@@ -1,0 +1,51 @@
+{
+  "hc_called_pd": {
+    "AD_EC": 0,
+    "AD_EO": 0,
+    "PD_Iowa": 33,
+    "PD_UCSD": 5,
+    "PD_UNM": 14,
+    "SZ_ASZED": 0
+  },
+  "pd_called_hc": {
+    "AD_EC": 0,
+    "AD_EO": 0,
+    "PD_Iowa": 17,
+    "PD_UCSD": 3,
+    "PD_UNM": 8,
+    "SZ_ASZED": 0
+  },
+  "hc_uploads": {
+    "AD_EC": 29,
+    "AD_EO": 29,
+    "PD_Iowa": 49,
+    "PD_UCSD": 16,
+    "PD_UNM": 25,
+    "SZ_ASZED": 76
+  },
+  "pd_uploads": {
+    "AD_EC": 0,
+    "AD_EO": 0,
+    "PD_Iowa": 100,
+    "PD_UCSD": 30,
+    "PD_UNM": 50,
+    "SZ_ASZED": 0
+  },
+  "hc_called_pd_total": 52,
+  "pd_called_hc_total": 28,
+  "hc_called_pd_in_pd_cohorts": 52,
+  "hc_in_pd_cohorts": 90,
+  "hc_outside_pd_cohorts": 134,
+  "hc_outside_pd_cohorts_called_pd": 0,
+  "hc_outside_pd_cohorts_correct": 125,
+  "hc_in_pd_cohorts_correct": 38,
+  "pd_ON_n": 40,
+  "pd_ON_called_hc": 5,
+  "pd_OFF_n": 40,
+  "pd_OFF_called_hc": 6,
+  "nhrn_alone_auc": {
+    "PD_UCSD": 0.8666666666666667,
+    "PD_Iowa": 0.7177551020408164,
+    "PD_UNM": 0.7824
+  }
+}

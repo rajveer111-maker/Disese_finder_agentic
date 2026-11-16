@@ -1,0 +1,1226 @@
+{
+  "n_uploads": 666,
+  "n_participants": 446,
+  "n_clinical": 551,
+  "n_uncertain": 115,
+  "uploads_by_class": {
+    "HC": 224,
+    "PD": 180,
+    "AD": 72,
+    "SZ": 75,
+    "Uncertain": 115
+  },
+  "rules": {
+    "accuracy": 0.5285285285285285,
+    "balanced_accuracy": 0.6143205659075225,
+    "kappa": 0.4128946223276576,
+    "macro_f1": 0.5522626621327611,
+    "clinical_accuracy": 0.5081669691470054,
+    "uncertain_recall": 0.6260869565217392,
+    "confusion": [
+      [
+        110,
+        23,
+        24,
+        24,
+        43
+      ],
+      [
+        8,
+        45,
+        0,
+        11,
+        116
+      ],
+      [
+        1,
+        0,
+        68,
+        1,
+        2
+      ],
+      [
+        6,
+        0,
+        3,
+        57,
+        9
+      ],
+      [
+        11,
+        6,
+        6,
+        20,
+        72
+      ]
+    ],
+    "classwise": {
+      "HC": {
+        "n": 224,
+        "sensitivity": 0.49107142857142855,
+        "specificity": 0.9411764705882353,
+        "precision": 0.8088235294117647,
+        "f1": 0.6111111111111112
+      },
+      "PD": {
+        "n": 180,
+        "sensitivity": 0.25,
+        "specificity": 0.9403292181069959,
+        "precision": 0.6081081081081081,
+        "f1": 0.3543307086614173
+      },
+      "AD": {
+        "n": 72,
+        "sensitivity": 0.9444444444444444,
+        "specificity": 0.9444444444444444,
+        "precision": 0.6732673267326733,
+        "f1": 0.7861271676300579
+      },
+      "SZ": {
+        "n": 75,
+        "sensitivity": 0.76,
+        "specificity": 0.9052453468697124,
+        "precision": 0.504424778761062,
+        "f1": 0.6063829787234043
+      },
+      "Uncertain": {
+        "n": 115,
+        "sensitivity": 0.6260869565217392,
+        "specificity": 0.691470054446461,
+        "precision": 0.2975206611570248,
+        "f1": 0.40336134453781514
+      }
+    },
+    "by_cohort": {
+      "AD_EC": 0.8831168831168831,
+      "AD_EO": 0.881578947368421,
+      "PD_UCSD": 0.4745762711864407,
+      "PD_Iowa": 0.2765957446808511,
+      "PD_UNM": 0.32978723404255317,
+      "SZ_ASZED": 0.6162790697674418
+    },
+    "ci95": {
+      "accuracy": [
+        0.489256183352364,
+        0.567458628534849
+      ],
+      "balanced_accuracy": [
+        0.5805278069403534,
+        0.648759904128514
+      ],
+      "kappa": [
+        0.36507319604825095,
+        0.45992199669592093
+      ],
+      "clinical_accuracy": [
+        0.4616751958925485,
+        0.552357226351853
+      ]
+    }
+  },
+  "agent_lopo": {
+    "accuracy": 0.8543543543543544,
+    "balanced_accuracy": 0.8956516563146998,
+    "kappa": 0.8090218140001005,
+    "macro_f1": 0.8919052258649524,
+    "clinical_accuracy": 0.8294010889292196,
+    "uncertain_recall": 0.9739130434782609,
+    "confusion": [
+      [
+        163,
+        52,
+        0,
+        8,
+        1
+      ],
+      [
+        28,
+        152,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        0,
+        70,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0,
+        72,
+        0
+      ],
+      [
+        2,
+        1,
+        0,
+        0,
+        112
+      ]
+    ],
+    "classwise": {
+      "HC": {
+        "n": 224,
+        "sensitivity": 0.7276785714285714,
+        "specificity": 0.920814479638009,
+        "precision": 0.8232323232323232,
+        "f1": 0.7725118483412322
+      },
+      "PD": {
+        "n": 180,
+        "sensitivity": 0.8444444444444444,
+        "specificity": 0.8909465020576132,
+        "precision": 0.7414634146341463,
+        "f1": 0.7896103896103897
+      },
+      "AD": {
+        "n": 72,
+        "sensitivity": 0.9722222222222222,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1": 0.9859154929577465
+      },
+      "SZ": {
+        "n": 75,
+        "sensitivity": 0.96,
+        "specificity": 0.9864636209813875,
+        "precision": 0.9,
+        "f1": 0.9290322580645162
+      },
+      "Uncertain": {
+        "n": 115,
+        "sensitivity": 0.9739130434782609,
+        "specificity": 0.9981851179673321,
+        "precision": 0.9911504424778761,
+        "f1": 0.9824561403508771
+      }
+    },
+    "by_cohort": {
+      "AD_EC": 1.0,
+      "AD_EO": 0.9736842105263158,
+      "PD_UCSD": 0.864406779661017,
+      "PD_Iowa": 0.7287234042553191,
+      "PD_UNM": 0.7553191489361702,
+      "SZ_ASZED": 0.9244186046511628
+    },
+    "within_cohort": {
+      "AD_EC": {
+        "n_patients": 36,
+        "n_controls": 29,
+        "sensitivity": 1.0,
+        "specificity": 1.0,
+        "auc": 1.0
+      },
+      "AD_EO": {
+        "n_patients": 36,
+        "n_controls": 29,
+        "sensitivity": 0.9444444444444444,
+        "specificity": 1.0,
+        "auc": 0.9971264367816092
+      },
+      "PD_UCSD": {
+        "n_patients": 15,
+        "n_controls": 16,
+        "sensitivity": 0.9,
+        "specificity": 0.6875,
+        "auc": 0.9166666666666667
+      },
+      "PD_Iowa": {
+        "n_patients": 100,
+        "n_controls": 49,
+        "sensitivity": 0.83,
+        "specificity": 0.32653061224489793,
+        "auc": 0.6789795918367347
+      },
+      "PD_UNM": {
+        "n_patients": 25,
+        "n_controls": 25,
+        "sensitivity": 0.84,
+        "specificity": 0.44,
+        "auc": 0.6991999999999999
+      },
+      "SZ_ASZED": {
+        "n_patients": 75,
+        "n_controls": 76,
+        "sensitivity": 0.96,
+        "specificity": 0.881578947368421,
+        "auc": 0.9480701754385965
+      }
+    },
+    "ci95": {
+      "accuracy": [
+        0.8268063395313537,
+        0.8811605099705786
+      ],
+      "balanced_accuracy": [
+        0.8751822684791756,
+        0.9159602701750663
+      ],
+      "kappa": [
+        0.7723862694279893,
+        0.8448385787795435
+      ],
+      "clinical_accuracy": [
+        0.7970742797007495,
+        0.8613201840107427
+      ]
+    },
+    "ece_top_label": 0.08497119661425687,
+    "selective": [
+      {
+        "coverage": 0.9981851179673321,
+        "accuracy": 0.8309090909090909,
+        "balanced_accuracy": 0.8769020926756352
+      },
+      {
+        "coverage": 0.8983666061705989,
+        "accuracy": 0.8727272727272727,
+        "balanced_accuracy": 0.905266467940737
+      },
+      {
+        "coverage": 0.7985480943738656,
+        "accuracy": 0.8977272727272727,
+        "balanced_accuracy": 0.9243772467099624
+      },
+      {
+        "coverage": 0.6987295825771325,
+        "accuracy": 0.9038961038961039,
+        "balanced_accuracy": 0.9269140834681064
+      }
+    ],
+    "uncertain_recall_by_artifact": {
+      "disconnect": 1.0,
+      "emg": 0.95,
+      "flatline": 1.0,
+      "line50": 1.0,
+      "line60": 1.0,
+      "saturation": 0.9047619047619048
+    }
+  },
+  "mcnemar_agent_vs_rules": {
+    "first_only_correct": 226,
+    "second_only_correct": 9,
+    "p_exact": 1.9452109478899062e-55
+  },
+  "gate_by_artifact": {
+    "disconnect": 0.0,
+    "emg": 0.0,
+    "flatline": 1.0,
+    "line50": 1.0,
+    "line60": 0.0,
+    "saturation": 0.09523809523809523
+  },
+  "agent_5fold": {
+    "accuracy": 0.8273273273273273,
+    "balanced_accuracy": 0.8693726708074534,
+    "kappa": 0.7740201343073964,
+    "macro_f1": 0.8608533766153629,
+    "clinical_accuracy": 0.8058076225045372,
+    "uncertain_recall": 0.9304347826086956,
+    "confusion": [
+      [
+        156,
+        54,
+        2,
+        12,
+        0
+      ],
+      [
+        31,
+        149,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        0,
+        70,
+        1,
+        0
+      ],
+      [
+        6,
+        0,
+        0,
+        69,
+        0
+      ],
+      [
+        2,
+        1,
+        2,
+        3,
+        107
+      ]
+    ],
+    "classwise": {
+      "HC": {
+        "n": 224,
+        "sensitivity": 0.6964285714285714,
+        "specificity": 0.9095022624434389,
+        "precision": 0.7959183673469388,
+        "f1": 0.7428571428571429
+      },
+      "PD": {
+        "n": 180,
+        "sensitivity": 0.8277777777777777,
+        "specificity": 0.8868312757201646,
+        "precision": 0.7303921568627451,
+        "f1": 0.7760416666666666
+      },
+      "AD": {
+        "n": 72,
+        "sensitivity": 0.9722222222222222,
+        "specificity": 0.9932659932659933,
+        "precision": 0.9459459459459459,
+        "f1": 0.958904109589041
+      },
+      "SZ": {
+        "n": 75,
+        "sensitivity": 0.92,
+        "specificity": 0.9729272419627749,
+        "precision": 0.8117647058823529,
+        "f1": 0.8625
+      },
+      "Uncertain": {
+        "n": 115,
+        "sensitivity": 0.9304347826086956,
+        "specificity": 1.0,
+        "precision": 1.0,
+        "f1": 0.963963963963964
+      }
+    },
+    "by_cohort": {
+      "AD_EC": 1.0,
+      "AD_EO": 0.9473684210526315,
+      "PD_UCSD": 0.847457627118644,
+      "PD_Iowa": 0.7446808510638298,
+      "PD_UNM": 0.6808510638297872,
+      "SZ_ASZED": 0.8604651162790697
+    },
+    "ci95": {
+      "accuracy": [
+        0.7950210441527704,
+        0.8580014990947025
+      ],
+      "balanced_accuracy": [
+        0.8442271284518944,
+        0.8925224316075736
+      ],
+      "kappa": [
+        0.731384446936976,
+        0.8146734438882535
+      ],
+      "clinical_accuracy": [
+        0.7690841619103322,
+        0.8404313771335048
+      ]
+    },
+    "chosen": [
+      "gboost",
+      "gboost",
+      "logreg",
+      "gboost",
+      "logreg"
+    ],
+    "folds": [
+      {
+        "fold": 1,
+        "n": 133,
+        "accuracy": 0.8270676691729323,
+        "kappa": 0.772175467341923,
+        "rules_accuracy": 0.556390977443609
+      },
+      {
+        "fold": 2,
+        "n": 133,
+        "accuracy": 0.8345864661654135,
+        "kappa": 0.7821620011911852,
+        "rules_accuracy": 0.5789473684210527
+      },
+      {
+        "fold": 3,
+        "n": 133,
+        "accuracy": 0.8345864661654135,
+        "kappa": 0.7849320102903344,
+        "rules_accuracy": 0.46616541353383456
+      },
+      {
+        "fold": 4,
+        "n": 134,
+        "accuracy": 0.8582089552238806,
+        "kappa": 0.8143502989645618,
+        "rules_accuracy": 0.5149253731343284
+      },
+      {
+        "fold": 5,
+        "n": 133,
+        "accuracy": 0.7819548872180451,
+        "kappa": 0.7166262581735361,
+        "rules_accuracy": 0.5263157894736842
+      }
+    ]
+  },
+  "agent_repeated_5fold": {
+    "accuracy_mean": 0.8515015015015015,
+    "accuracy_sd": 0.004824056360368964,
+    "balanced_mean": 0.8894707902001379,
+    "balanced_sd": 0.0033826457079545375,
+    "kappa_mean": 0.8051905271001031,
+    "kappa_sd": 0.006274277841111135
+  },
+  "ablation": {
+    "specialist outputs only": {
+      "accuracy": 0.7597597597597597,
+      "balanced_accuracy": 0.7870998964803313,
+      "kappa": 0.6849192339421465,
+      "macro_f1": 0.782127801644014,
+      "clinical_accuracy": 0.764065335753176,
+      "uncertain_recall": 0.7391304347826086,
+      "confusion": [
+        [
+          153,
+          50,
+          4,
+          9,
+          8
+        ],
+        [
+          32,
+          141,
+          0,
+          0,
+          7
+        ],
+        [
+          4,
+          0,
+          66,
+          1,
+          1
+        ],
+        [
+          3,
+          0,
+          1,
+          61,
+          10
+        ],
+        [
+          12,
+          7,
+          2,
+          9,
+          85
+        ]
+      ],
+      "classwise": {
+        "HC": {
+          "n": 224,
+          "sensitivity": 0.6830357142857143,
+          "specificity": 0.8846153846153846,
+          "precision": 0.75,
+          "f1": 0.7149532710280374
+        },
+        "PD": {
+          "n": 180,
+          "sensitivity": 0.7833333333333333,
+          "specificity": 0.8827160493827161,
+          "precision": 0.7121212121212122,
+          "f1": 0.746031746031746
+        },
+        "AD": {
+          "n": 72,
+          "sensitivity": 0.9166666666666666,
+          "specificity": 0.9882154882154882,
+          "precision": 0.9041095890410958,
+          "f1": 0.9103448275862069
+        },
+        "SZ": {
+          "n": 75,
+          "sensitivity": 0.8133333333333334,
+          "specificity": 0.9678510998307953,
+          "precision": 0.7625,
+          "f1": 0.7870967741935484
+        },
+        "Uncertain": {
+          "n": 115,
+          "sensitivity": 0.7391304347826086,
+          "specificity": 0.9528130671506352,
+          "precision": 0.7657657657657657,
+          "f1": 0.7522123893805309
+        }
+      },
+      "by_cohort": {
+        "AD_EC": 0.961038961038961,
+        "AD_EO": 0.881578947368421,
+        "PD_UCSD": 0.8135593220338984,
+        "PD_Iowa": 0.6595744680851063,
+        "PD_UNM": 0.6808510638297872,
+        "SZ_ASZED": 0.75
+      },
+      "within_cohort": {
+        "AD_EC": {
+          "n_patients": 36,
+          "n_controls": 29,
+          "sensitivity": 1.0,
+          "specificity": 1.0,
+          "auc": 1.0
+        },
+        "AD_EO": {
+          "n_patients": 36,
+          "n_controls": 29,
+          "sensitivity": 0.8333333333333334,
+          "specificity": 1.0,
+          "auc": 0.9923371647509578
+        },
+        "PD_UCSD": {
+          "n_patients": 15,
+          "n_controls": 16,
+          "sensitivity": 0.8666666666666667,
+          "specificity": 0.625,
+          "auc": 0.775
+        },
+        "PD_Iowa": {
+          "n_patients": 100,
+          "n_controls": 49,
+          "sensitivity": 0.74,
+          "specificity": 0.3673469387755102,
+          "auc": 0.6316326530612244
+        },
+        "PD_UNM": {
+          "n_patients": 25,
+          "n_controls": 25,
+          "sensitivity": 0.82,
+          "specificity": 0.32,
+          "auc": 0.6032
+        },
+        "SZ_ASZED": {
+          "n_patients": 75,
+          "n_controls": 76,
+          "sensitivity": 0.8133333333333334,
+          "specificity": 0.7763157894736842,
+          "auc": 0.9456140350877192
+        }
+      }
+    },
+    "+ telemetry": {
+      "accuracy": 0.8078078078078078,
+      "balanced_accuracy": 0.8492194616977227,
+      "kappa": 0.7475322736843976,
+      "macro_f1": 0.845980623319333,
+      "clinical_accuracy": 0.8003629764065335,
+      "uncertain_recall": 0.8434782608695652,
+      "confusion": [
+        [
+          160,
+          51,
+          0,
+          10,
+          3
+        ],
+        [
+          38,
+          141,
+          0,
+          0,
+          1
+        ],
+        [
+          2,
+          0,
+          69,
+          1,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          71,
+          1
+        ],
+        [
+          7,
+          6,
+          2,
+          3,
+          97
+        ]
+      ],
+      "classwise": {
+        "HC": {
+          "n": 224,
+          "sensitivity": 0.7142857142857143,
+          "specificity": 0.8868778280542986,
+          "precision": 0.7619047619047619,
+          "f1": 0.7373271889400922
+        },
+        "PD": {
+          "n": 180,
+          "sensitivity": 0.7833333333333333,
+          "specificity": 0.8827160493827161,
+          "precision": 0.7121212121212122,
+          "f1": 0.746031746031746
+        },
+        "AD": {
+          "n": 72,
+          "sensitivity": 0.9583333333333334,
+          "specificity": 0.9966329966329966,
+          "precision": 0.971830985915493,
+          "f1": 0.965034965034965
+        },
+        "SZ": {
+          "n": 75,
+          "sensitivity": 0.9466666666666667,
+          "specificity": 0.9763113367174281,
+          "precision": 0.8352941176470589,
+          "f1": 0.8875
+        },
+        "Uncertain": {
+          "n": 115,
+          "sensitivity": 0.8434782608695652,
+          "specificity": 0.9909255898366606,
+          "precision": 0.9509803921568627,
+          "f1": 0.8940092165898618
+        }
+      },
+      "by_cohort": {
+        "AD_EC": 0.974025974025974,
+        "AD_EO": 0.9605263157894737,
+        "PD_UCSD": 0.7627118644067796,
+        "PD_Iowa": 0.7393617021276596,
+        "PD_UNM": 0.5957446808510638,
+        "SZ_ASZED": 0.872093023255814
+      },
+      "within_cohort": {
+        "AD_EC": {
+          "n_patients": 36,
+          "n_controls": 29,
+          "sensitivity": 1.0,
+          "specificity": 1.0,
+          "auc": 1.0
+        },
+        "AD_EO": {
+          "n_patients": 36,
+          "n_controls": 29,
+          "sensitivity": 0.9166666666666666,
+          "specificity": 1.0,
+          "auc": 0.9961685823754789
+        },
+        "PD_UCSD": {
+          "n_patients": 15,
+          "n_controls": 16,
+          "sensitivity": 0.7666666666666667,
+          "specificity": 0.625,
+          "auc": 0.7833333333333333
+        },
+        "PD_Iowa": {
+          "n_patients": 100,
+          "n_controls": 49,
+          "sensitivity": 0.82,
+          "specificity": 0.4489795918367347,
+          "auc": 0.6928571428571428
+        },
+        "PD_UNM": {
+          "n_patients": 25,
+          "n_controls": 25,
+          "sensitivity": 0.72,
+          "specificity": 0.24,
+          "auc": 0.5648
+        },
+        "SZ_ASZED": {
+          "n_patients": 75,
+          "n_controls": 76,
+          "sensitivity": 0.9466666666666667,
+          "specificity": 0.8421052631578947,
+          "auc": 0.9408771929824562
+        }
+      }
+    },
+    "full agent without channel count and 50/60 Hz features": {
+      "accuracy": 0.8483483483483484,
+      "balanced_accuracy": 0.8864294340924775,
+      "kappa": 0.8010952682283504,
+      "macro_f1": 0.8834518124202223,
+      "clinical_accuracy": 0.822141560798548,
+      "uncertain_recall": 0.9739130434782609,
+      "confusion": [
+        [
+          163,
+          51,
+          0,
+          9,
+          1
+        ],
+        [
+          29,
+          151,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          0,
+          69,
+          1,
+          0
+        ],
+        [
+          4,
+          0,
+          0,
+          70,
+          1
+        ],
+        [
+          1,
+          2,
+          0,
+          0,
+          112
+        ]
+      ],
+      "classwise": {
+        "HC": {
+          "n": 224,
+          "sensitivity": 0.7276785714285714,
+          "specificity": 0.918552036199095,
+          "precision": 0.8190954773869347,
+          "f1": 0.7706855791962175
+        },
+        "PD": {
+          "n": 180,
+          "sensitivity": 0.8388888888888889,
+          "specificity": 0.8909465020576132,
+          "precision": 0.7401960784313726,
+          "f1": 0.7864583333333334
+        },
+        "AD": {
+          "n": 72,
+          "sensitivity": 0.9583333333333334,
+          "specificity": 1.0,
+          "precision": 1.0,
+          "f1": 0.9787234042553191
+        },
+        "SZ": {
+          "n": 75,
+          "sensitivity": 0.9333333333333333,
+          "specificity": 0.9830795262267343,
+          "precision": 0.875,
+          "f1": 0.9032258064516129
+        },
+        "Uncertain": {
+          "n": 115,
+          "sensitivity": 0.9739130434782609,
+          "specificity": 0.9963702359346642,
+          "precision": 0.9824561403508771,
+          "f1": 0.9781659388646288
+        }
+      },
+      "by_cohort": {
+        "AD_EC": 0.987012987012987,
+        "AD_EO": 0.9736842105263158,
+        "PD_UCSD": 0.8135593220338984,
+        "PD_Iowa": 0.75,
+        "PD_UNM": 0.7446808510638298,
+        "SZ_ASZED": 0.9069767441860465
+      },
+      "within_cohort": {
+        "AD_EC": {
+          "n_patients": 36,
+          "n_controls": 29,
+          "sensitivity": 0.9722222222222222,
+          "specificity": 1.0,
+          "auc": 1.0
+        },
+        "AD_EO": {
+          "n_patients": 36,
+          "n_controls": 29,
+          "sensitivity": 0.9444444444444444,
+          "specificity": 1.0,
+          "auc": 0.9961685823754789
+        },
+        "PD_UCSD": {
+          "n_patients": 15,
+          "n_controls": 16,
+          "sensitivity": 0.8,
+          "specificity": 0.6875,
+          "auc": 0.8625
+        },
+        "PD_Iowa": {
+          "n_patients": 100,
+          "n_controls": 49,
+          "sensitivity": 0.84,
+          "specificity": 0.3673469387755102,
+          "auc": 0.676734693877551
+        },
+        "PD_UNM": {
+          "n_patients": 25,
+          "n_controls": 25,
+          "sensitivity": 0.86,
+          "specificity": 0.4,
+          "auc": 0.7632000000000001
+        },
+        "SZ_ASZED": {
+          "n_patients": 75,
+          "n_controls": 76,
+          "sensitivity": 0.9333333333333333,
+          "specificity": 0.868421052631579,
+          "auc": 0.9456140350877192
+        }
+      }
+    }
+  },
+  "monolithic": {
+    "monolithic: EEG features": {
+      "accuracy": 0.6696696696696697,
+      "balanced_accuracy": 0.6865848861283644,
+      "kappa": 0.5652057794514329,
+      "macro_f1": 0.6860230272596286,
+      "clinical_accuracy": 0.6606170598911071,
+      "uncertain_recall": 0.7130434782608696,
+      "confusion": [
+        [
+          134,
+          44,
+          7,
+          22,
+          17
+        ],
+        [
+          43,
+          125,
+          6,
+          0,
+          6
+        ],
+        [
+          16,
+          4,
+          49,
+          1,
+          2
+        ],
+        [
+          17,
+          0,
+          1,
+          56,
+          1
+        ],
+        [
+          12,
+          12,
+          5,
+          4,
+          82
+        ]
+      ],
+      "classwise": {
+        "HC": {
+          "n": 224,
+          "sensitivity": 0.5982142857142857,
+          "specificity": 0.8009049773755657,
+          "precision": 0.6036036036036037,
+          "f1": 0.600896860986547
+        },
+        "PD": {
+          "n": 180,
+          "sensitivity": 0.6944444444444444,
+          "specificity": 0.8765432098765432,
+          "precision": 0.6756756756756757,
+          "f1": 0.684931506849315
+        },
+        "AD": {
+          "n": 72,
+          "sensitivity": 0.6805555555555556,
+          "specificity": 0.968013468013468,
+          "precision": 0.7205882352941176,
+          "f1": 0.7
+        },
+        "SZ": {
+          "n": 75,
+          "sensitivity": 0.7466666666666667,
+          "specificity": 0.9543147208121827,
+          "precision": 0.6746987951807228,
+          "f1": 0.7088607594936709
+        },
+        "Uncertain": {
+          "n": 115,
+          "sensitivity": 0.7130434782608696,
+          "specificity": 0.9528130671506352,
+          "precision": 0.7592592592592593,
+          "f1": 0.7354260089686099
+        }
+      },
+      "by_cohort": {
+        "AD_EC": 0.7402597402597403,
+        "AD_EO": 0.7105263157894737,
+        "PD_UCSD": 0.6101694915254238,
+        "PD_Iowa": 0.6542553191489362,
+        "PD_UNM": 0.7021276595744681,
+        "SZ_ASZED": 0.6395348837209303
+      },
+      "within_cohort": {
+        "AD_EC": {
+          "n_patients": 36,
+          "n_controls": 29,
+          "sensitivity": 0.7222222222222222,
+          "specificity": 0.7586206896551724,
+          "auc": 0.8850574712643677
+        },
+        "AD_EO": {
+          "n_patients": 36,
+          "n_controls": 29,
+          "sensitivity": 0.6388888888888888,
+          "specificity": 0.8275862068965517,
+          "auc": 0.8639846743295019
+        },
+        "PD_UCSD": {
+          "n_patients": 15,
+          "n_controls": 16,
+          "sensitivity": 0.5666666666666667,
+          "specificity": 0.5,
+          "auc": 0.6125
+        },
+        "PD_Iowa": {
+          "n_patients": 100,
+          "n_controls": 49,
+          "sensitivity": 0.7,
+          "specificity": 0.4897959183673469,
+          "auc": 0.7516326530612245
+        },
+        "PD_UNM": {
+          "n_patients": 25,
+          "n_controls": 25,
+          "sensitivity": 0.76,
+          "specificity": 0.56,
+          "auc": 0.6576
+        },
+        "SZ_ASZED": {
+          "n_patients": 75,
+          "n_controls": 76,
+          "sensitivity": 0.7466666666666667,
+          "specificity": 0.5526315789473685,
+          "auc": 0.7649122807017544
+        }
+      },
+      "ci95": {
+        "accuracy": [
+          0.6338357771260997,
+          0.7057926829268293
+        ],
+        "balanced_accuracy": [
+          0.6503443770083155,
+          0.7255237066914624
+        ],
+        "kappa": [
+          0.5168227070025773,
+          0.6117629388846575
+        ],
+        "clinical_accuracy": [
+          0.6201044340429814,
+          0.699824851160026
+        ]
+      },
+      "mcnemar_agent_vs_this": {
+        "first_only_correct": 168,
+        "second_only_correct": 45,
+        "p_exact": 6.884606541565778e-18
+      }
+    },
+    "monolithic: EEG + telemetry/quality": {
+      "accuracy": 0.7642642642642643,
+      "balanced_accuracy": 0.7980969634230504,
+      "kappa": 0.6914692404611349,
+      "macro_f1": 0.7905439098180612,
+      "clinical_accuracy": 0.7259528130671506,
+      "uncertain_recall": 0.9478260869565217,
+      "confusion": [
+        [
+          134,
+          53,
+          11,
+          25,
+          1
+        ],
+        [
+          34,
+          146,
+          0,
+          0,
+          0
+        ],
+        [
+          12,
+          0,
+          60,
+          0,
+          0
+        ],
+        [
+          15,
+          0,
+          0,
+          60,
+          0
+        ],
+        [
+          1,
+          4,
+          1,
+          0,
+          109
+        ]
+      ],
+      "classwise": {
+        "HC": {
+          "n": 224,
+          "sensitivity": 0.5982142857142857,
+          "specificity": 0.8597285067873304,
+          "precision": 0.6836734693877551,
+          "f1": 0.638095238095238
+        },
+        "PD": {
+          "n": 180,
+          "sensitivity": 0.8111111111111111,
+          "specificity": 0.8827160493827161,
+          "precision": 0.7192118226600985,
+          "f1": 0.762402088772846
+        },
+        "AD": {
+          "n": 72,
+          "sensitivity": 0.8333333333333334,
+          "specificity": 0.9797979797979798,
+          "precision": 0.8333333333333334,
+          "f1": 0.8333333333333334
+        },
+        "SZ": {
+          "n": 75,
+          "sensitivity": 0.8,
+          "specificity": 0.9576988155668359,
+          "precision": 0.7058823529411765,
+          "f1": 0.75
+        },
+        "Uncertain": {
+          "n": 115,
+          "sensitivity": 0.9478260869565217,
+          "specificity": 0.9981851179673321,
+          "precision": 0.990909090909091,
+          "f1": 0.9688888888888889
+        }
+      },
+      "by_cohort": {
+        "AD_EC": 0.8701298701298701,
+        "AD_EO": 0.8157894736842105,
+        "PD_UCSD": 0.6779661016949152,
+        "PD_Iowa": 0.7287234042553191,
+        "PD_UNM": 0.776595744680851,
+        "SZ_ASZED": 0.7558139534883721
+      },
+      "within_cohort": {
+        "AD_EC": {
+          "n_patients": 36,
+          "n_controls": 29,
+          "sensitivity": 0.8888888888888888,
+          "specificity": 0.8275862068965517,
+          "auc": 0.9578544061302682
+        },
+        "AD_EO": {
+          "n_patients": 36,
+          "n_controls": 29,
+          "sensitivity": 0.7777777777777778,
+          "specificity": 0.7931034482758621,
+          "auc": 0.867816091954023
+        },
+        "PD_UCSD": {
+          "n_patients": 15,
+          "n_controls": 16,
+          "sensitivity": 0.7333333333333333,
+          "specificity": 0.3125,
+          "auc": 0.6000000000000001
+        },
+        "PD_Iowa": {
+          "n_patients": 100,
+          "n_controls": 49,
+          "sensitivity": 0.8,
+          "specificity": 0.40816326530612246,
+          "auc": 0.7226530612244897
+        },
+        "PD_UNM": {
+          "n_patients": 25,
+          "n_controls": 25,
+          "sensitivity": 0.88,
+          "specificity": 0.48,
+          "auc": 0.7184
+        },
+        "SZ_ASZED": {
+          "n_patients": 75,
+          "n_controls": 76,
+          "sensitivity": 0.8,
+          "specificity": 0.6578947368421053,
+          "auc": 0.7682456140350876
+        }
+      },
+      "ci95": {
+        "accuracy": [
+          0.7308165790652179,
+          0.7961309523809523
+        ],
+        "balanced_accuracy": [
+          0.7664627739263841,
+          0.8283613406282503
+        ],
+        "kappa": [
+          0.6450289485225849,
+          0.7336632162483766
+        ],
+        "clinical_accuracy": [
+          0.6858197050371873,
+          0.7639825119236883
+        ]
+      },
+      "mcnemar_agent_vs_this": {
+        "first_only_correct": 102,
+        "second_only_correct": 42,
+        "p_exact": 6.132941163263948e-07
+      }
+    }
+  },
+  "external": {
+    "n_uploads": 98,
+    "n_clinical": 81,
+    "n_corrupted": 17,
+    "agent": {
+      "uncertain_recall": 1.0,
+      "clinical_called_uncertain": 0.0,
+      "clinical_accuracy": 0.04938271604938271,
+      "sz_vs_hc_auc": 0.5135483870967742,
+      "clinical_called": {
+        "HC": 13,
+        "PD": 68,
+        "AD": 0,
+        "SZ": 0,
+        "Uncertain": 0
+      }
+    },
+    "rules": {
+      "uncertain_recall": 0.6470588235294118,
+      "clinical_accuracy": 0.0,
+      "clinical_called": {
+        "HC": 1,
+        "PD": 41,
+        "AD": 1,
+        "SZ": 0,
+        "Uncertain": 38
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+# CPU-only runtime for the ANDI demo (versions as used for the manuscript; scikit-learn must match the pickled arbiter)
+numpy==2.5.4
+scipy==1.17.0
+pandas==3.0.2
+mne==1.12.1
+scikit-learn==1.8.0
+joblib==1.5.3
+torch==2.12.0+cpu
+h5py==3.15.1
+fastapi==0.140.7
+uvicorn==0.51.0
+python-multipart==0.0.32
+psutil

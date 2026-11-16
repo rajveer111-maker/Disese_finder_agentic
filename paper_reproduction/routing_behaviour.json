@@ -1,0 +1,100 @@
+{
+  "routing": [
+    {
+      "note": "Query Parkinson's disease: resting tremor and bradykinesia.",
+      "alpha_ambig": 0.0,
+      "lambda_rag": 0.0,
+      "selected": "nhrn_pd",
+      "tau_route": 0.8658,
+      "gamma_guard": 0
+    },
+    {
+      "note": "Progressive memory loss over two years; query Alzheimer's disease.",
+      "alpha_ambig": 0.0,
+      "lambda_rag": 0.0,
+      "selected": "neuroformer",
+      "tau_route": 0.8999,
+      "gamma_guard": 0
+    },
+    {
+      "note": "First-episode psychosis with auditory hallucinations.",
+      "alpha_ambig": 0.0,
+      "lambda_rag": 0.0,
+      "selected": "spectra_sz",
+      "tau_route": 0.8999,
+      "gamma_guard": 0
+    },
+    {
+      "note": "Routine EEG; healthy volunteer.",
+      "alpha_ambig": 0.0,
+      "lambda_rag": 0.0,
+      "selected": "healthy_control",
+      "tau_route": 0.8999,
+      "gamma_guard": 0
+    },
+    {
+      "note": "Patient had headaches after a head injury.",
+      "alpha_ambig": 1.0,
+      "lambda_rag": 0.0,
+      "selected": "healthy_control",
+      "tau_route": 0.5999,
+      "gamma_guard": 0
+    },
+    {
+      "note": "Tremor and memory decline; please assess.",
+      "alpha_ambig": 0.5,
+      "lambda_rag": 0.0,
+      "selected": "neuroformer",
+      "tau_route": 0.8699,
+      "gamma_guard": 0
+    },
+    {
+      "note": "",
+      "alpha_ambig": 1.0,
+      "lambda_rag": 0.0,
+      "selected": "healthy_control",
+      "tau_route": 0.5999,
+      "gamma_guard": 0
+    }
+  ],
+  "cmo": [
+    {
+      "case": "PD (ds002778 sub-pd11, off)",
+      "routed": "nhrn_pd",
+      "P": {
+        "nhrn_pd": 0.914759635925293,
+        "neuroformer": 0.2299090176820755,
+        "spectra_sz": 0.0007923005032353103
+      },
+      "delta_conflict": 0.2014,
+      "gamma_guard": 0,
+      "not_applicable": []
+    },
+    {
+      "case": "AD (ds004504 sub-001)",
+      "routed": "neuroformer",
+      "P": {
+        "neuroformer": 0.846930980682373,
+        "spectra_sz": 5.794402735403992e-09
+      },
+      "delta_conflict": 0.0,
+      "gamma_guard": 0,
+      "not_applicable": [
+        "nhrn_pd"
+      ]
+    },
+    {
+      "case": "CN (ds004504 sub-037)",
+      "routed": "healthy_control",
+      "P": {
+        "neuroformer": 0.0768364891409874,
+        "spectra_sz": 1.979453934097819e-08
+      },
+      "delta_conflict": 0.0,
+      "gamma_guard": 0,
+      "not_applicable": [
+        "nhrn_pd"
+      ]
+    }
+  ]
+}

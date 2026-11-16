@@ -26,7 +26,7 @@ const models = [
     icon: Activity,
     desc: "Neuromorphic Hierarchical Resonance Network tracking basal ganglia beta-band (13-30Hz) oscillatory power for Parkinson's detection.",
     target: "Parkinson's Disease (PD)",
-    metrics: "88.9% Sensitivity | 88.5% Acc | 19 Ch",
+    metrics: "Runs on 40-67 ch recordings | ANDI PD sensitivity 84.4%",
     glow: "rgba(139, 92, 246, 0.2)"
   },
   {
@@ -35,7 +35,7 @@ const models = [
     icon: Brain,
     desc: "Multi-head sequence temporal self-attention transformer tracking cognitive theta-slowing (4-8Hz) dynamics for Alzheimer's/FTD.",
     target: "Alzheimer's Disease (AD)",
-    metrics: "82.2% Sensitivity | 82.0% Acc | 19 Ch",
+    metrics: "Runs on 19 ch 10-20 | ANDI AD sensitivity 97.2%",
     glow: "rgba(20, 184, 166, 0.2)"
   },
   {
@@ -44,16 +44,16 @@ const models = [
     icon: GitBranch,
     desc: "SPECTRA neural architecture isolating gamma-band (30-80Hz) phase locking and cognitive synchrony for psychiatric evaluation.",
     target: "Schizophrenia (SZ)",
-    metrics: "84.4% Sensitivity | 85.0% Acc | 19 Ch",
+    metrics: "Runs on 19 ch 10-20 | ANDI SZ sensitivity 96.0%",
     glow: "rgba(236, 72, 153, 0.2)"
   },
   {
     key: 'cmo_core',
     name: 'Master Agent A_top & Telemetry Gate Φ(t)',
     icon: ShieldAlert,
-    desc: "Dual-policy Master Agent and Telemetry Quality Gate Φ(t) governing all diagnostic classes with safety guardrail routing. ECE = 0.024.",
+    desc: "Dual-policy Master Agent and Telemetry Quality Gate Φ(t) governing all diagnostic classes with safety guardrail routing. Top-label calibration error 0.085.",
     target: "Multi-Domain (Healthy, PD, AD, SZ, Uncertain)",
-    metrics: "96.3% System Acc | 100% Rejection | 0.8s",
+    metrics: "85.4% five-class Acc | 97.4% corrupted input caught",
     glow: "rgba(251, 191, 36, 0.2)"
   }
 ];
@@ -373,8 +373,8 @@ export default function Home() {
               </div>
             </div>
             <div className="px-2">
-              <span className="block text-3xl font-display font-black gradient-text-primary">96.3%</span>
-              <span className="block text-[10px] text-slate-500 uppercase tracking-widest mt-2 font-mono">System Accuracy (N=420)</span>
+              <span className="block text-3xl font-display font-black gradient-text-primary">85.4%</span>
+              <span className="block text-[10px] text-slate-500 uppercase tracking-widest mt-2 font-mono">Five-Class Accuracy (446 participants, LOPO)</span>
             </div>
           </Card3D>
           <Card3D glowColor="rgba(20, 184, 166, 0.2)" className="p-6 md:p-8 flex flex-col justify-between min-h-[160px] bg-black/20 text-center">
@@ -384,8 +384,8 @@ export default function Home() {
               </div>
             </div>
             <div className="px-2">
-              <span className="block text-3xl font-display font-black text-accent-cyan">&lt; 800ms</span>
-              <span className="block text-[10px] text-slate-500 uppercase tracking-widest mt-2 font-mono">End-to-End Latency</span>
+              <span className="block text-3xl font-display font-black text-accent-cyan">0.15-2.42 s</span>
+              <span className="block text-[10px] text-slate-500 uppercase tracking-widest mt-2 font-mono">Per 60-s Upload (one CPU)</span>
             </div>
           </Card3D>
           <Card3D glowColor="rgba(236, 72, 153, 0.2)" className="p-6 md:p-8 flex flex-col justify-between min-h-[160px] bg-black/20 text-center">

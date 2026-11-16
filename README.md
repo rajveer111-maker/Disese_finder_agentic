@@ -105,10 +105,28 @@ When $\Delta_{\text{conflict}} > 0.40$ or $H_{\text{spec}} < 0.22$, the safety g
 
 | Model | Target Pathology | Key Neural Mechanism | Nominal Input | Threshold |
 |---|---|---|---|---|
-| **NHRN-PD** | Parkinson's Disease | Neuromorphic Hierarchical Resonance Network; basal ganglia beta-band coupling | 40 × 1024 (22 leads active) | 0.01 |
-| **Neuroformer** | Alzheimer's Disease | Temporal sequence self-attention modeling synaptic decoupling | 19 × 2500 | 0.01 |
-| **SPECTRA-SZ** | Schizophrenia | Cognitive task phase-locking in task-induced gamma oscillations | 19 × 1024 | 0.01 |
+| **NHRN-PD** | Parkinson's Disease | Neuromorphic Hierarchical Resonance Network; basal ganglia beta-band coupling | 40 × 1024 @ 512 Hz (runs when ≥24 of its 32 canonical channels are present) | 0.01 |
+| **Neuroformer** | Alzheimer's Disease | Temporal sequence self-attention modeling synaptic decoupling | 19 × 2500 @ 500 Hz | 0.01 |
+| **SPECTRA-SZ** | Schizophrenia | Cognitive task phase-locking in task-induced gamma oscillations | 19 × 1024 @ 200 Hz | 0.01 |
 | **Healthy Baseline** | Normal Control | Regular posterior dominant alpha rhythm with stable reactivity | 19 × 2500 | 0.01 |
+
+---
+
+## 📊 Paper Version: Dashboard, Example Cases, and Reproduction
+
+**Five-class decision.** The Virtual CMO returns HC, PD, AD, SZ, or Uncertain. A quality-gate rejection gives Uncertain; otherwise a learned arbiter (`models/andi_arbiter.joblib`) combines the specialist outputs, telemetry, and signal-quality measures. In the manuscript, on 666 60-s uploads from 446 participants in six public cohorts (leave-one-participant-out), it reached 85.4% five-class accuracy (95% CI 82.7–88.1; 89.6% balanced; κ = 0.81), against 76.4% for a monolithic classifier, and recognised 97.4% of corrupted input.
+
+**Run the dashboard** (backend + web interface):
+```bash
+python api.py                         # FastAPI backend on http://127.0.0.1:8000
+cd frontend && npm install && npm run dev   # dashboard on http://localhost:3000 (Virtual CMO page: /cmo)
+```
+
+**Example cases** (`example_cases/`): five real EEG excerpts from public cohorts (PD medication OFF, AD, SZ, healthy control, and a copy corrupted by 50 Hz mains noise), selectable in the dashboard. They are the first participant by ID in each group, recreated by `example_cases/make_example_cases.py`. These participants belong to cohorts used to train the shipped arbiter, so the dashboard output on them illustrates the application; held-out performance is reported in the manuscript.
+
+**Reproduce the results** (`paper_reproduction/`): every analysis script and the result files behind each number, table, and figure of the manuscript; see `paper_reproduction/README.md`.
+
+ANDI is a research prototype for decision support. It is not a medical device, and its output is not a diagnosis.
 
 ---
 

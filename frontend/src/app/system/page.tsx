@@ -49,7 +49,7 @@ const systemNodes = [
 const techStack = [
   { group: 'Interface Layer', items: ['React 19 / Next.js 16 (App Router)', 'Tailwind CSS v4 (Glassmorphism Custom)', 'Framer Motion (Physics Springs)', 'Lucide Icons'] },
   { group: 'Ingestion Layer', items: ['MNE-Python (EDF/BDF Ingress)', 'Pandas (CSV/TXT Processing)', 'NumPy (Vector Matrices)', 'SciPy (Signal Filtering)'] },
-  { group: 'AI & Inference Engines', items: ['NHRN-PD (PyTorch — PD Detection, 88.5% Acc)', 'Neuroformer (PyTorch — AD/FTD, 82.0% Acc)', 'SPECTRA-SZ (PyTorch — SZ Detection, 85.0% Acc)', 'AWS Bedrock / SageMaker (Agentic Routing)'] }
+  { group: 'AI & Inference Engines', items: ['NHRN-PD (PyTorch — PD detection)', 'Neuroformer (PyTorch — AD/CN/FTD)', 'SPECTRA-SZ (PyTorch — SZ detection)', 'AWS Bedrock / SageMaker (Agentic Routing)'] }
 ];
 
 export default function SystemPage() {
@@ -69,7 +69,7 @@ export default function SystemPage() {
   // Fetch live system vitals from API (measuring real node cross-latency)
   useEffect(() => {
     let isMounted = true;
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
 
     const fetchVitals = async () => {
       const startTime = performance.now();

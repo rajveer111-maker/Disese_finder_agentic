@@ -1,0 +1,29 @@
+{
+  "model_load_s": 7.081505400000424,
+  "conditions": {
+    "ds004504 (19 ch, 500 Hz, .set) | 60 s": {
+      "n_calls": 16,
+      "median_s": 0.15262069999971573,
+      "p95_s": 0.16463765000025887,
+      "median_recording_s": 60.0
+    },
+    "ds004504 (19 ch, 500 Hz, .set) | full": {
+      "n_calls": 16,
+      "median_s": 3.1123333999998977,
+      "p95_s": 3.448899574999814,
+      "median_recording_s": 738.1
+    },
+    "ds002778 (32+8 ch, 512 Hz, .bdf) | 60 s": {
+      "n_calls": 16,
+      "median_s": 2.4189774000001307,
+      "p95_s": 3.296073574999582,
+      "median_recording_s": 60.0
+    },
+    "ds002778 (32+8 ch, 512 Hz, .bdf) | full": {
+      "n_calls": 16,
+      "median_s": 47.53258515000016,
+      "p95_s": 63.74696250000011,
+      "median_recording_s": 192.0
+    }
+  }
+}

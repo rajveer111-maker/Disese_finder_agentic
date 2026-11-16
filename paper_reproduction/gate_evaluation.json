@@ -1,0 +1,168 @@
+{
+  "false_rejection": [
+    {
+      "dataset": "ASZED",
+      "n": 151,
+      "deployed_false_reject": 1.0,
+      "corrected_false_reject": 0.013245033112582738,
+      "median_sigma_deployed": 0.00016490998818264233,
+      "min_hspec_corrected": 0.10302305320364488,
+      "median_hspec_corrected": 0.7588284991164891
+    },
+    {
+      "dataset": "button-tone",
+      "n": 81,
+      "deployed_false_reject": 0.0,
+      "corrected_false_reject": 0.0,
+      "median_sigma_deployed": 13.178896870198493,
+      "min_hspec_corrected": 0.6483061934402585,
+      "median_hspec_corrected": 0.7612056075402661
+    },
+    {
+      "dataset": "ds002778",
+      "n": 46,
+      "deployed_false_reject": 0.9782608695652174,
+      "corrected_false_reject": 0.0,
+      "median_sigma_deployed": 0.00495691116186819,
+      "min_hspec_corrected": 0.670790706164706,
+      "median_hspec_corrected": 0.7960230692875905
+    },
+    {
+      "dataset": "ds004504",
+      "n": 88,
+      "deployed_false_reject": 1.0,
+      "corrected_false_reject": 0.0,
+      "median_sigma_deployed": 0.000180124960016895,
+      "min_hspec_corrected": 0.6608856556546566,
+      "median_hspec_corrected": 0.7091444282713053
+    }
+  ],
+  "clean_excerpt_pass_rate": 1.0,
+  "artifact_detection": [
+    {
+      "artifact": "flatline_all",
+      "severity": 1.0,
+      "n": 134,
+      "detection_rate": 1.0
+    },
+    {
+      "artifact": "flatline_channels",
+      "severity": 0.25,
+      "n": 134,
+      "detection_rate": 0.0
+    },
+    {
+      "artifact": "flatline_channels",
+      "severity": 0.5,
+      "n": 134,
+      "detection_rate": 0.0
+    },
+    {
+      "artifact": "flatline_channels",
+      "severity": 0.9,
+      "n": 134,
+      "detection_rate": 0.0
+    },
+    {
+      "artifact": "line_noise_50Hz",
+      "severity": 1.0,
+      "n": 134,
+      "detection_rate": 0.9776119402985075
+    },
+    {
+      "artifact": "line_noise_50Hz",
+      "severity": 5.0,
+      "n": 134,
+      "detection_rate": 1.0
+    },
+    {
+      "artifact": "line_noise_50Hz",
+      "severity": 20.0,
+      "n": 134,
+      "detection_rate": 1.0
+    },
+    {
+      "artifact": "emg_broadband",
+      "severity": 1.0,
+      "n": 134,
+      "detection_rate": 0.0
+    },
+    {
+      "artifact": "emg_broadband",
+      "severity": 3.0,
+      "n": 134,
+      "detection_rate": 0.0
+    },
+    {
+      "artifact": "emg_broadband",
+      "severity": 10.0,
+      "n": 134,
+      "detection_rate": 0.0
+    },
+    {
+      "artifact": "eye_blinks",
+      "severity": 3.0,
+      "n": 134,
+      "detection_rate": 0.0
+    },
+    {
+      "artifact": "eye_blinks",
+      "severity": 10.0,
+      "n": 134,
+      "detection_rate": 0.0
+    },
+    {
+      "artifact": "eye_blinks",
+      "severity": 30.0,
+      "n": 134,
+      "detection_rate": 0.0
+    },
+    {
+      "artifact": "saturation",
+      "severity": 0.5,
+      "n": 134,
+      "detection_rate": 0.1417910447761194
+    },
+    {
+      "artifact": "saturation",
+      "severity": 0.1,
+      "n": 134,
+      "detection_rate": 0.3283582089552239
+    },
+    {
+      "artifact": "electrode_pops",
+      "severity": 10.0,
+      "n": 134,
+      "detection_rate": 0.0
+    },
+    {
+      "artifact": "electrode_pops",
+      "severity": 50.0,
+      "n": 134,
+      "detection_rate": 0.0
+    },
+    {
+      "artifact": "line_noise_60Hz",
+      "severity": 1,
+      "n": 134,
+      "detection_rate": 0.0
+    },
+    {
+      "artifact": "line_noise_60Hz",
+      "severity": 5,
+      "n": 134,
+      "detection_rate": 0.0
+    },
+    {
+      "artifact": "line_noise_60Hz",
+      "severity": 20,
+      "n": 134,
+      "detection_rate": 0.0
+    }
+  ],
+  "line_noise_60Hz": {
+    "line_noise_60Hz_sev1": 0.0,
+    "line_noise_60Hz_sev5": 0.0,
+    "line_noise_60Hz_sev20": 0.0
+  }
+}

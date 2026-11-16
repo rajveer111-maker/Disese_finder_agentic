@@ -22,100 +22,62 @@ import {
 } from 'lucide-react';
 import Card3D from '@/components/Card3D';
 
-// Clinical case details
-// Clinical case details
+// Example cases: real excerpts from public EEG cohorts (example_cases/ in the repository). Results are never stored here;
+// they are shown only after the ANDI backend has processed the file.
 const clinicalCases = [
   {
     id: 'case-1',
-    name: 'Parkinsonian Oscillations Study',
-    file: 'eeg_pd_session_09.edf',
+    name: "Parkinson's disease (UCSD, medication OFF)",
+    file: 'PD_ds002778_sub-pd11_medOFF_60s.edf',
     type: 'edf',
-    specs: { channels: 22, duration: 12, rate: 250, quality: 'Medium' },
+    specs: { channels: 40, duration: 60, rate: 512, quality: 'Checked by ANDI' },
     waveConfig: { freq: [8, 12, 18], amp: [25, 45, 12], speed: 1.5, noise: 0.12 },
-    results: [
-      { key: 'nhrn_pd', name: "NHRN-PD Neuromorphic Classifier", pred: "Parkinson's Disease", prob: 0.914, status: 'warn', report: "NHRN-PD Classifier: Detected abnormal rest-state basal ganglia beta-band (13-30Hz) rhythms (91.4% confidence), indicating early Parkinsonian activity. High-power beta coupling suggests potential dopaminergic pathway decay." },
-      { key: 'neuroformer', name: 'Neuroformer Classifier', pred: 'Inactive', prob: 0, status: 'info', report: "Neuroformer Classifier: Bypassed. NHRN-PD neuromorphic classifier is currently the active routed diagnostic node." },
-      { key: 'spectra_sz', name: 'SPECTRA-SZ Routing Net', pred: 'Inactive', prob: 0, status: 'info', report: "SPECTRA-SZ Routing: Bypassed. NHRN-PD neuromorphic classifier is currently the active routed diagnostic node." },
-      { key: 'healthy_control', name: 'Healthy Control Baseline', pred: 'Inactive', prob: 0, status: 'info', report: "Healthy Control Baseline: Bypassed. NHRN-PD neuromorphic classifier is currently the active routed diagnostic node." },
-      { key: 'uncertain', name: 'Telemetry Gate Φ(t)', pred: 'Inactive', prob: 0, status: 'info', report: "Telemetry Gate Φ(t): Bypassed. NHRN-PD neuromorphic classifier is currently the active routed diagnostic node." }
-    ],
-    reasoning: "Metadata checks show 22 active electrodes. Signal preprocessor detects significant rhythmic slow oscillations in the 4-8Hz theta band and high-amplitude bursts in the 13-30Hz beta range, matching basal ganglia resting-state Parkinsonian abnormalities.",
-    synthesis: "Consensus routing highlights a primary Parkinson's Disease classification (91.4% confidence) driven by theta-beta cortical power coupling. Cognitive networks show normal temporal dynamics, indicating absence of major Alzheimer's or dementia signatures. Recommend full neurological evaluation, focusing on dopamine-responsive pathways."
+    note: "Resting tremor and bradykinesia; query Parkinson's disease."
   },
   {
     id: 'case-2',
-    name: 'Alzheimer\'s Cohort Screening',
-    file: 'neuro_ad_epoch_14.npy',
-    type: 'npy',
-    specs: { channels: 19, duration: 24, rate: 500, quality: 'High' },
+    name: "Alzheimer's disease (eyes closed)",
+    file: 'AD_ds004504_sub-001_eyesclosed_60s.edf',
+    type: 'edf',
+    specs: { channels: 19, duration: 60, rate: 500, quality: 'Checked by ANDI' },
     waveConfig: { freq: [4, 6, 10], amp: [50, 30, 8], speed: 0.8, noise: 0.05 },
-    results: [
-      { key: 'nhrn_pd', name: "NHRN-PD Neuromorphic Classifier", pred: 'Inactive', prob: 0, status: 'info', report: "NHRN-PD Classifier: Bypassed. Neuroformer sequence mapping is currently the active routed diagnostic node." },
-      { key: 'neuroformer', name: 'Neuroformer Classifier', pred: "Alzheimer's Disease (AD)", prob: 0.868, status: 'warn', report: "Neuroformer Classifier: Temporal sequence modeling identified Alzheimer's Disease (AD) signatures (86.8% confidence). The transformer self-attention map indicates focal synchrony decoupling in temporal-parietal node pathways." },
-      { key: 'spectra_sz', name: 'SPECTRA-SZ Routing Net', pred: 'Inactive', prob: 0, status: 'info', report: "SPECTRA-SZ Routing: Bypassed. Neuroformer sequence mapping is currently the active routed diagnostic node." },
-      { key: 'healthy_control', name: 'Healthy Control Baseline', pred: 'Inactive', prob: 0, status: 'info', report: "Healthy Control Baseline: Bypassed. Neuroformer sequence mapping is currently the active routed diagnostic node." },
-      { key: 'uncertain', name: 'Telemetry Gate Φ(t)', pred: 'Inactive', prob: 0, status: 'info', report: "Telemetry Gate Φ(t): Bypassed. Neuroformer sequence mapping is currently the active routed diagnostic node." }
-    ],
-    reasoning: "Metadata checks show 19 active channels. Deep sequence modeling tracks delta/theta slowing along temporal-parietal nodes, indicating progressive synaptic decoupling and cognitive decline signatures.",
-    synthesis: "Cognitive routing detects Alzheimer's Disease (AD) signatures with 86.8% confidence. Significant temporal coherence drop-offs match early-to-mid stage dementia sequences. PD classifier and SZ evaluations are within healthy boundaries. Early cognitive testing and hippocampal volumetrics are recommended."
+    note: "Progressive memory loss over two years; query Alzheimer's disease."
   },
   {
     id: 'case-3',
-    name: 'Schizophrenia Spectral Screening',
-    file: 'eeg_sz_gamma_07.edf',
+    name: 'Schizophrenia (ASZED)',
+    file: 'SZ_ASZED_subject_10_phase2_35s.edf',
     type: 'edf',
-    specs: { channels: 19, duration: 15, rate: 250, quality: 'High' },
+    specs: { channels: 24, duration: 35, rate: 200, quality: 'Checked by ANDI' },
     waveConfig: { freq: [10, 15, 24], amp: [30, 20, 25], speed: 2.2, noise: 0.03 },
-    results: [
-      { key: 'nhrn_pd', name: "NHRN-PD Neuromorphic Classifier", pred: 'Inactive', prob: 0, status: 'info', report: "NHRN-PD Classifier: Bypassed. SPECTRA-SZ phase lock analysis is currently the active routed diagnostic node." },
-      { key: 'neuroformer', name: 'Neuroformer Classifier', pred: 'Inactive', prob: 0, status: 'info', report: "Neuroformer Classifier: Bypassed. SPECTRA-SZ phase lock analysis is currently the active routed diagnostic node." },
-      { key: 'spectra_sz', name: 'SPECTRA-SZ Routing Net', pred: 'Schizophrenia (SZ)', prob: 0.872, status: 'warn', report: "SPECTRA-SZ Routing: Gamma-band (30-80Hz) phase locking analysis detected abnormal task-induced spectral coupling (87.2% confidence). Cognitive synchrony patterns show disrupted gamma oscillation coherence consistent with SZ biomarkers." },
-      { key: 'healthy_control', name: 'Healthy Control Baseline', pred: 'Inactive', prob: 0, status: 'info', report: "Healthy Control Baseline: Bypassed. SPECTRA-SZ phase lock analysis is currently the active routed diagnostic node." },
-      { key: 'uncertain', name: 'Telemetry Gate Φ(t)', pred: 'Inactive', prob: 0, status: 'info', report: "Telemetry Gate Φ(t): Bypassed. SPECTRA-SZ phase lock analysis is currently the active routed diagnostic node." }
-    ],
-    reasoning: "Metadata checks show 19 active channels. SPECTRA-SZ detects disrupted gamma-band (30-80Hz) phase coupling and task-induced coherence anomalies consistent with schizophrenia spectral biomarkers.",
-    synthesis: "SPECTRA-SZ flags Schizophrenia (SZ) spectral patterns with 87.2% confidence based on disrupted gamma-band phase locking. PD classifier and Neuroformer cognitive assessment are within healthy boundaries. Recommend psychiatric evaluation and structured clinical interview for DSM-5 confirmation."
+    note: 'First-episode psychosis with auditory hallucinations.'
   },
   {
     id: 'case-4',
-    name: 'Healthy Control Baseline',
-    file: 'healthy_control_014.csv',
-    type: 'csv',
-    specs: { channels: 19, duration: 20, rate: 250, quality: 'High' },
+    name: 'Healthy control (eyes closed)',
+    file: 'HC_ds004504_sub-037_eyesclosed_60s.edf',
+    type: 'edf',
+    specs: { channels: 19, duration: 60, rate: 500, quality: 'Checked by ANDI' },
     waveConfig: { freq: [10, 12, 20], amp: [20, 15, 10], speed: 1.0, noise: 0.02 },
-    results: [
-      { key: 'nhrn_pd', name: "NHRN-PD Neuromorphic Classifier", pred: 'Inactive', prob: 0, status: 'info', report: "NHRN-PD Classifier: Bypassed. Normal physiological baselines verify Healthy Control status." },
-      { key: 'neuroformer', name: 'Neuroformer Classifier', pred: 'Inactive', prob: 0, status: 'info', report: "Neuroformer Classifier: Bypassed. Normal physiological baselines verify Healthy Control status." },
-      { key: 'spectra_sz', name: 'SPECTRA-SZ Routing Net', pred: 'Inactive', prob: 0, status: 'info', report: "SPECTRA-SZ Routing: Bypassed. Normal physiological baselines verify Healthy Control status." },
-      { key: 'healthy_control', name: 'Healthy Control Baseline', pred: 'Healthy Control', prob: 0.963, status: 'ok', report: "Healthy Control Baseline: Normal physiological baselines verify Healthy Control status (96.3% confidence). Both motor and cognitive rhythmic frequencies are within typical ranges." },
-      { key: 'uncertain', name: 'Telemetry Gate Φ(t)', pred: 'Inactive', prob: 0, status: 'info', report: "Telemetry Gate Φ(t): Bypassed. Normal physiological baselines verify Healthy Control status." }
-    ],
-    reasoning: "Metadata checks show 19 active channels with high signal quality (H_spec = 0.82). All three classifiers return consistent Healthy/Normal predictions with high confidence, indicating a clean neurological baseline.",
-    synthesis: "All three neural classifiers (NHRN-PD, Neuroformer, SPECTRA-SZ) converge on a Healthy / Cognitively Normal consensus with high confidence. No pathological EEG signatures detected across PD, AD, or SZ diagnostic domains. Subject demonstrates normal neurological baseline suitable for control cohort classification."
+    note: 'Routine EEG; healthy volunteer.'
   },
   {
     id: 'case-5',
-    name: 'Out-of-Domain Stress EEG / Corrupted Sensor Test',
-    file: 'sample_001_stressed.csv',
-    type: 'csv',
-    specs: { channels: 19, duration: 10, rate: 250, quality: 'Corrupted / Low H_spec' },
+    name: 'Corrupted recording (50 Hz mains noise)',
+    file: 'Corrupted_50Hz_ds004504_sub-037_60s.edf',
+    type: 'edf',
+    specs: { channels: 19, duration: 60, rate: 500, quality: 'Checked by ANDI' },
     waveConfig: { freq: [1, 2, 40], amp: [80, 5, 2], speed: 0.3, noise: 0.65 },
-    results: [
-      { key: 'nhrn_pd', name: "NHRN-PD Neuromorphic Classifier", pred: 'Inactive', prob: 0, status: 'info', report: "NHRN-PD Classifier: Bypassed. Low spectral entropy (H_spec < 0.35) triggered signal rejection." },
-      { key: 'neuroformer', name: 'Neuroformer Classifier', pred: 'Inactive', prob: 0, status: 'info', report: "Neuroformer Classifier: Bypassed. Low spectral entropy (H_spec < 0.35) triggered signal rejection." },
-      { key: 'spectra_sz', name: 'SPECTRA-SZ Routing Net', pred: 'Inactive', prob: 0, status: 'info', report: "SPECTRA-SZ Routing: Bypassed. Low spectral entropy (H_spec < 0.35) triggered signal rejection." },
-      { key: 'healthy_control', name: 'Healthy Control Baseline', pred: 'Inactive', prob: 0, status: 'info', report: "Healthy Control Baseline: Bypassed. Low spectral entropy (H_spec < 0.35) triggered signal rejection." },
-      { key: 'uncertain', name: 'Telemetry Gate Φ(t)', pred: 'Uncertain (Rejected)', prob: 1.0, status: 'error', report: "Telemetry Quality Gate: Intercepted sensor anomaly / low spectral entropy (H_spec < 0.35). Signal fails baseline electrophysiological validity checks." }
-    ],
-    reasoning: 'Spectral entropy check (H_spec = 0.28 < 0.35) and referral ambiguity score (alpha_ambig = 0.68 > 0.40) indicate an out-of-domain recording. Signal fails Telemetry Gate Phi(t) and triggers safety guardrail flag gamma_guard = 1.',
-    synthesis: 'OUT-OF-DOMAIN SIGNAL REJECTED: Signal quality checks intercept non-target Stress EEG / sensor artifact. Master Agent A_top safety guardrail successfully routes sample to Uncertain (Rejected) with zero false positive diagnostic error.'
+    note: 'Routine EEG; healthy volunteer.'
   }
 ];
+
+type FiveClass = { decision: string; confidence?: number | null; method?: string; probabilities?: Record<string, number> };
 
 export default function CMOPage() {
   const [selectedCase, setSelectedCase] = useState(clinicalCases[0]);
   const [customFile, setCustomFile] = useState<File | null>(null);
-  const [referralNote, setReferralNote] = useState('');
+  const [referralNote, setReferralNote] = useState(clinicalCases[0].note);
   const [apiError, setApiError] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [filterMode, setFilterMode] = useState<'raw' | 'filtered'>('filtered');
@@ -126,10 +88,11 @@ export default function CMOPage() {
   
   // REST API Integration States
   const [isApiOnline, setIsApiOnline] = useState(false);
-  const [resultsMatrix, setResultsMatrix] = useState<Record<string, any>[]>(clinicalCases[0].results);
-  const [reasoningText, setReasoningText] = useState(clinicalCases[0].reasoning);
-  const [synthesisText, setSynthesisText] = useState(clinicalCases[0].synthesis);
+  const [resultsMatrix, setResultsMatrix] = useState<Record<string, any>[]>([]);
+  const [reasoningText, setReasoningText] = useState('');
+  const [synthesisText, setSynthesisText] = useState('');
   const [caseSpecs, setCaseSpecs] = useState(clinicalCases[0].specs);
+  const [fiveClass, setFiveClass] = useState<FiveClass | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const routingTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -138,7 +101,7 @@ export default function CMOPage() {
   // Check if FastAPI backend is online
   useEffect(() => {
     const checkApi = async () => {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
       try {
         const res = await fetch(`${apiUrl}/api/status`);
         if (res.ok) {
@@ -155,10 +118,12 @@ export default function CMOPage() {
   // Sync results state with case selections when clicking a case
   const handleCaseSelect = (c: typeof clinicalCases[0]) => {
     setSelectedCase(c);
-    setResultsMatrix(c.results);
-    setReasoningText(c.reasoning);
-    setSynthesisText(c.synthesis);
+    setResultsMatrix([]);
+    setReasoningText('');
+    setSynthesisText('');
     setCaseSpecs(c.specs);
+    setReferralNote(c.note);
+    setFiveClass(null);
     setCustomFile(null);
     setShowReport(false);
     setIsRouting(false);
@@ -335,7 +300,7 @@ export default function CMOPage() {
       });
     };
 
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
 
     if (isApiOnline) {
       try {
@@ -378,6 +343,7 @@ export default function CMOPage() {
         ];
 
         setResultsMatrix(mappedResults);
+        setFiveClass(apiRes.five_class || null);
         setReasoningText(apiRouting.reasoning || "Agent parsed characteristics.");
         setSynthesisText(apiRes.synthesis || "CMO Consensus finished.");
         
@@ -425,7 +391,7 @@ export default function CMOPage() {
             <span>Virtual CMO Hub</span>
           </h1>
           <p className="text-slate-400 font-light mt-4 text-base md:text-lg leading-relaxed">
-            Select a simulated patient profile or upload a custom signal matrix file. The Chief Medical Officer agent runs consensus diagnostics across all models simultaneously.
+            Select an example recording from a public EEG cohort or upload your own EEG file (EDF, BDF, CSV, NPY, TXT). ANDI checks signal quality, runs every applicable specialist model, and returns a five-class decision for clinician review.
           </p>
         </div>
         
@@ -439,7 +405,7 @@ export default function CMOPage() {
           ) : (
             <div className="px-4 py-2.5 rounded-xl border border-amber-500/25 bg-amber-500/10 text-amber-400 text-sm font-semibold flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse" />
-              <span>Simulation Mode</span>
+              <span>Backend Offline</span>
             </div>
           )}
         </div>
@@ -527,7 +493,7 @@ export default function CMOPage() {
           <div>
             <h2 className="font-display font-bold text-2xl text-white">Oscilloscope Feeds</h2>
             <span className="text-sm text-slate-400 mt-2 block">
-              {selectedCase.type === 'image' && !customFile ? 'Axial Slice Scan Matrix Visualization' : 'Multichannel Continuous Signal Activity'}
+              {selectedCase.type === 'image' && !customFile ? 'Axial Slice Scan Matrix Visualization' : 'Illustrative animation (not the uploaded signal)'}
             </span>
           </div>
           
@@ -697,6 +663,38 @@ export default function CMOPage() {
             animate={{ opacity: 1, y: 0 }}
             className="flex flex-col gap-10 md:gap-14 mt-6"
           >
+            {/* Five-class decision of the Virtual CMO (learned arbiter, or quality gate) */}
+            {fiveClass && (
+              <div className="glass-panel flex flex-col" style={{ padding: '3.5rem', gap: '2rem' }}>
+                <div className="flex flex-col lg:flex-row lg:items-end justify-between border-b border-white/5" style={{ paddingBottom: '2rem', gap: '1.5rem' }}>
+                  <div>
+                    <h3 className="font-display font-bold text-2xl text-white" style={{ marginBottom: '0.5rem' }}>Five-Class Decision</h3>
+                    <p className="text-slate-400 text-sm">Virtual CMO decision ({fiveClass.method}) over HC, PD, AD, SZ, and Uncertain.</p>
+                  </div>
+                  <div className="text-right">
+                    <span className="block font-display font-black text-4xl text-white">{fiveClass.decision}</span>
+                    {typeof fiveClass.confidence === 'number' && (
+                      <span className="block text-slate-400 text-sm font-mono">confidence {(fiveClass.confidence * 100).toFixed(1)}%</span>
+                    )}
+                  </div>
+                </div>
+                <div className="flex flex-col" style={{ gap: '0.9rem' }}>
+                  {['HC', 'PD', 'AD', 'SZ', 'Uncertain'].map((c) => {
+                    const p = Number((fiveClass.probabilities || {})[c] ?? 0);
+                    return (
+                      <div key={c} className="flex items-center" style={{ gap: '1rem' }}>
+                        <span className="w-24 font-mono text-sm text-slate-300">{c}</span>
+                        <div className="flex-grow h-3 rounded-full bg-white/[0.06] overflow-hidden">
+                          <div className={`h-full rounded-full ${c === fiveClass.decision ? 'bg-primary-purple' : 'bg-slate-500/60'}`} style={{ width: `${Math.max(p * 100, 0.5)}%` }} />
+                        </div>
+                        <span className="w-16 text-right font-mono text-sm text-slate-300">{(p * 100).toFixed(1)}%</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {/* Model Comparison Table */}
             <div className="glass-panel flex flex-col" style={{ padding: '3.5rem', gap: '2.5rem' }}>
               <div className="flex flex-col lg:flex-row lg:items-center justify-between border-b border-white/5" style={{ paddingBottom: '2rem', gap: '1.5rem' }}>
@@ -839,7 +837,7 @@ export default function CMOPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 bg-black/30 rounded-2xl border border-white/5" style={{ gap: '1.5rem', padding: '1.5rem' }}>
                   <div>
                     <p className="text-slate-500 uppercase tracking-widest text-[10px]" style={{ marginBottom: '0.25rem' }}>Date</p>
-                    <p className="text-slate-200 font-medium">May 25, 2026</p>
+                    <p className="text-slate-200 font-medium">{new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
                   </div>
                   <div>
                     <p className="text-slate-500 uppercase tracking-widest text-[10px]" style={{ marginBottom: '0.25rem' }}>Subject</p>
@@ -868,7 +866,7 @@ export default function CMOPage() {
               <div className="flex items-start text-sm text-slate-300 border border-amber-500/20 bg-amber-500/5 rounded-2xl relative z-10" style={{ gap: '1.25rem', padding: '1.5rem' }}>
                 <AlertTriangle className="w-6 h-6 text-amber-500 shrink-0 mt-0.5" />
                 <p className="leading-relaxed">
-                  <strong className="text-amber-400 font-bold">Clinical Disclaimer:</strong> This report is an AI-synthesized research outcome from simulated agentic networks and does not substitute a formal clinical diagnosis by a licensed medical professional.
+                  <strong className="text-amber-400 font-bold">Clinical Disclaimer:</strong> ANDI is a research prototype for decision support, not a medical device, and its output is not a diagnosis. The example recordings come from public cohorts that were also used to train the arbiter; held-out performance is reported in the accompanying paper.
                 </p>
               </div>
             </div>
