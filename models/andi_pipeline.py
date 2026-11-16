@@ -119,9 +119,12 @@ class _NHRN:
         if len(w) == 0:
             return {"applicable": False, "reason": "recording shorter than one 2-s window"}
         with self.torch.no_grad():
-            p = float(self.model(self.torch.tensor(w)).mean())
+            pw = self.model(self.torch.tensor(w)).reshape(-1).numpy().astype(float)   # P(PD) of every 2-s window
+        p = float(pw.mean())
         return {"applicable": True, "prediction": "Parkinson's Disease" if p >= 0.5 else "Healthy",
                 "probability": max(p, 1 - p), "class_probabilities": {"Healthy": 1 - p, "Parkinson's Disease": p},
+                "window_summary": {"sd": float(pw.std()), "q10": float(np.quantile(pw, 0.1)), "q90": float(np.quantile(pw, 0.9)),
+                                   "frac_pd": float(np.mean(pw >= 0.5))},
                 "n_windows": int(len(w)), "channels_found": found, "channel_order_assumed": assumed}
 
 
