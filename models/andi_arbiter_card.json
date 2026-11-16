@@ -28,19 +28,20 @@
     "sd_spread"
   ],
   "trained": "2026-11-15",
-  "n_uploads": 764,
-  "n_participants": 527,
+  "n_uploads": 666,
+  "n_participants": 446,
   "cohorts": [
     "AD_EC",
     "AD_EO",
     "PD_Iowa",
     "PD_UCSD",
     "PD_UNM",
-    "SZ_ASZED",
-    "SZ_FEP"
+    "SZ_ASZED"
   ],
-  "cv_accuracy": 0.8141361256544503,
-  "cv_balanced_accuracy": 0.8507902554961377,
-  "cv_kappa": 0.75890001800116,
-  "note": "Trained on uploads from the seven public cohorts listed; recalibrate with local labelled data before use at a new site. Research prototype, not a medical device."
+  "validation": "leave-one-participant-out on the six primary cohorts",
+  "cv_accuracy": 0.8543543543543544,
+  "cv_balanced_accuracy": 0.8956516563146998,
+  "cv_kappa": 0.8090218140001005,
+  "external_test_cohort": "ds003944 (not used for training)",
+  "note": "Trained on uploads from the six primary cohorts listed; recalibrate with local labelled data before use at a new site. Research prototype, not a medical device."
 }
