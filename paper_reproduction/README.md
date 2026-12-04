@@ -22,4 +22,4 @@ OpenNeuro ds004504, ds006036, ds002778, ds004584, ds003490, ds003944, and ASZED-
 | `train_arbiter.py` | trains the arbiter shipped in `models/andi_arbiter.joblib` |
 | `test_pipeline_fiveclass.py` | end-to-end test of the application pipeline |
 
-All validation is participant-independent: a person's uploads are never split between training and test.
+Arbiter validation is participant-grouped (leave-one-participant-out / 5-fold CV): a person's uploads are never split between arbiter training and test. Note that the frozen specialist checkpoints (`nhrn_best.pt` trained across PD-UCSD, PD-Iowa, and PD-UNM; `best_model.h5` on AD-EC; `best_model.pt` on ASZED-153) were originally trained on the six primary cohorts; the four external cohorts (`PD-TelAviv ds007526`, `AD-Tehran ds003800`, `FEP-1 ds003944`, and `FEP-2 ds003947`) were completely unseen during both specialist and primary-arbiter training. Run `external_rigorous_stats.py` to reproduce the strict subject-wise nested 5-fold `StratifiedGroupKFold` unseen-site local-calibration metrics (`external_rigorous_stats.json`).

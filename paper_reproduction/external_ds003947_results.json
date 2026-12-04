@@ -1,0 +1,54 @@
+{
+  "cohort": "OpenNeuro ds003947 (FEP Resting Task 2, unseen)",
+  "n_participants": 61,
+  "n_psychosis": 31,
+  "n_control": 30,
+  "n_corrupted": 12,
+  "n_uploads": 73,
+  "standard_andi": {
+    "n_uploads": 73,
+    "n_clinical": 61,
+    "n_corrupted": 12,
+    "corrupted_recall": 0.9166666666666666,
+    "clinical_accuracy": 0.13114754098360656,
+    "sz_vs_hc_auc": 0.5032258064516129,
+    "clinical_called": {
+      "HC": 11,
+      "PD": 50,
+      "AD": 0,
+      "SZ": 0,
+      "Uncertain": 0
+    }
+  },
+  "harmonised_andi": {
+    "n_uploads": 73,
+    "n_clinical": 61,
+    "n_corrupted": 12,
+    "corrupted_recall": 1.0,
+    "clinical_accuracy": 0.18032786885245902,
+    "sz_vs_hc_auc": 0.6053763440860216,
+    "clinical_called": {
+      "HC": 15,
+      "PD": 46,
+      "AD": 0,
+      "SZ": 0,
+      "Uncertain": 0
+    }
+  },
+  "fixed_rules": {
+    "n_uploads": 73,
+    "n_clinical": 61,
+    "n_corrupted": 12,
+    "corrupted_recall": 0.5,
+    "clinical_accuracy": 0.0,
+    "sz_vs_hc_auc": null,
+    "clinical_called": {
+      "HC": 1,
+      "PD": 39,
+      "AD": 0,
+      "SZ": 2,
+      "Uncertain": 19
+    }
+  },
+  "standalone_spectra_sz_auc": 0.443010752688172
+}

@@ -1,0 +1,143 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage[font={small,sf},labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false]{caption}
+\usepackage{float}
+\usepackage[hidelinks,colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.18}
+\definecolor{natureNavy}{HTML}{1B365D}
+\titleformat{\section}{\large\bfseries\sffamily\color{natureNavy}}{}{0pt}{}
+\onehalfspacing
+
+\renewcommand{\tablename}{Supplementary Table}
+\setcounter{table}{0}
+\renewcommand{\thetable}{\arabic{table}}
+
+\begin{document}
+
+% ============================================================================
+% TITLE BLOCK (MATCHING MAIN MANUSCRIPT)
+% ============================================================================
+\begin{center}
+{\large\bfseries\sffamily\color{natureNavy} Supplementary Information}\\[8pt]
+{\Large\bfseries\sffamily\color{natureNavy} ANDI: Agentic Neurological Disorder Identifier}\\[4pt]
+{\large\bfseries\sffamily\color{natureNavy} A Multi-Agent Decision Support Framework for\\[2pt] Electroencephalography-Based Diagnosis}\\[10pt]
+{\normalsize\sffamily Rajveer Singh Lalawat$^{1,*}$, Edwin C.\ Kan$^{1}$ \& Albert Chih-Chieh Yang$^{1,2}$}\\[6pt]
+{\footnotesize\sffamily
+$^{1}$School of Medicine, National Yang Ming Chiao Tung University, Hsinchu, Taiwan.\\
+$^{2}$Department of Medical Research, Taipei Veterans General Hospital, Taipei, Taiwan.\\
+$^{*}$Correspondence: \texttt{rajveerlalawat@nycu.edu.tw}
+}
+\end{center}
+\vspace{4pt}
+\hrule
+\vspace{12pt}
+
+\noindent{\small\sffamily\textbf{Contents:} Supplementary Tables~1--4 accompanying the main manuscript. All evaluations were performed using the released, unchanged specialist checkpoints (\texttt{nhrn\_best.pt}, \texttt{best\_model.h5}, \texttt{best\_model.pt}) under arbiter-level leave-one-participant-out (LOPO) validation (noting that the frozen specialists were originally trained on the six primary cohorts; the four external cohorts---PD-TelAviv, AD-Tehran, FEP-1 and FEP-2---were unseen during both specialist and primary-arbiter training).}
+
+\vspace{10pt}
+
+% ============================================================================
+% SUPPLEMENTARY TABLE 1
+% ============================================================================
+\begin{table}[H]
+\centering
+\caption{\textbf{Referral-aware routing of one real 19-channel recording with seven different referral notes.}}
+\label{tab:supp_routing}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.8cm}Lcc@{}}
+\toprule
+\textbf{Referral note content} & \textbf{Routed to} & \textbf{$\alpha_{\mathrm{ambig}}$} & \textbf{$\tau_{\mathrm{route}}$} \\ \midrule
+Names PD only & NHRN-PD & 0 & 0.87--0.90 \\
+Names AD only & Neuroformer & 0 & 0.87--0.90 \\
+Names SZ only & SPECTRA-SZ & 0 & 0.87--0.90 \\
+Healthy volunteer & Healthy baseline & 0 & 0.87--0.90 \\
+Mixes PD and AD terms & Neuroformer (tie broken by channel-count rule) & 0.50 & --- \\
+No disease terms (two notes) & Healthy baseline (default) & 1 & 0.60 \\ \bottomrule
+\end{tabularx}
+\par\vspace{3pt}{\scriptsize\raggedright On 19--24-channel uploads NHRN-PD is declared not applicable irrespective of the note (whereas in the spherical-spline harmonised configuration missing trained leads are interpolated); $\tau_{\mathrm{route}}$ for the mixed note is not reported separately.\par}
+\end{table}
+
+% ============================================================================
+% SUPPLEMENTARY TABLE 2
+% ============================================================================
+\begin{table}[H]
+\centering
+\caption{\textbf{Quality-gate evaluation and recognition of corrupted input (\%).}}
+\label{tab:supp_gate}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{@{}Lcc@{}}
+\toprule
+\textbf{Corruption} & \textbf{Gate alone} & \textbf{ANDI agent} \\ \midrule
+Flatline & 100 & 100 \\
+50\,Hz line noise & 100 & 100 \\
+60\,Hz line noise & 0 & 100 \\
+Disconnection of half of the channels & 0 & 100 \\
+Broadband muscle noise & 0 & 95 \\
+Amplitude saturation & 10 & 90 \\ \midrule
+False rejection of clinical uploads (632 uploads) & \multicolumn{2}{c}{0\% (full recordings: 0\%, ASZED 1.3\%)} \\ \bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+% SUPPLEMENTARY TABLE 3
+% ============================================================================
+\begin{table}[H]
+\centering
+\caption{\textbf{Primary five-class accuracy under different validation schemes.}}
+\label{tab:supp_validation}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.5cm}ccL@{}}
+\toprule
+\textbf{Scheme} & \textbf{Accuracy (\%)} & \textbf{Balanced (\%)} & \textbf{Detail} \\ \midrule
+Leave-one-participant-out (standard) & 85.4 (82.7--88.1) & 89.6 & $\kappa = 0.81$ (0.77--0.84); macro-F1 89.2\% \\
+Leave-one-participant-out (harmonised) & 86.2 (83.5--88.8) & 89.8 & $\kappa = 0.82$; montage-free \\
+Nested participant-grouped 5-fold CV & 82.7 (79.5--85.8) & --- & Folds 82.7, 83.5, 83.5, 85.8, 78.2 \\
+Ten repeated 5-fold partitions & $85.2 \pm 0.5$ & $88.9 \pm 0.3$ & --- \\
+Clinical uploads only (standard LOPO) & 82.9 (79.7--86.1) & --- & Excludes corrupted uploads \\
+Expected calibration error (top label) & 0.085 & --- & 95\% CI shown in parentheses \\ \bottomrule
+\end{tabularx}
+\end{table}
+
+% ============================================================================
+% SUPPLEMENTARY TABLE 4
+% ============================================================================
+\begin{table}[H]
+\centering
+\caption{\textbf{Standard versus spherical-spline-harmonised configuration.}}
+\label{tab:supp_harm}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{@{}Lcc@{}}
+\toprule
+\textbf{Measure} & \textbf{Standard} & \textbf{Harmonised} \\ \midrule
+Five-class accuracy (\%) & 85.4 & 86.2 \\
+Balanced accuracy (\%) & 89.6 & 89.8 \\
+$\kappa$ & 0.81 & 0.82 \\
+HC sensitivity (\%) & 72.8 & 76.3 \\
+HC called PD (of 224) & 52 & 42 \\
+PD-UCSD specificity (\%) & 69 & 88 \\
+PD-UNM specificity (\%) & 44 & 56 \\
+FEP clinical uploads called PD (of 81) & 68 & 36 \\
+FEP clinical uploads called HC (of 81) & 13 & 44 \\
+FEP corrupted uploads recognised (of 17) & 17 & 17 \\ \bottomrule
+\end{tabularx}
+\par\vspace{3pt}{\scriptsize\raggedright In the harmonised configuration, a general spherical-spline channel harmonisation layer aligns every upload to each specialist's exact trained canonical montage (interpolating any absent trained leads while keeping all extra non-trained channels deactivated/excluded), and channel count, applicability flags and 50/60\,Hz mains-frequency features are omitted from the arbiter.\par}
+\end{table}
+
+\end{document}

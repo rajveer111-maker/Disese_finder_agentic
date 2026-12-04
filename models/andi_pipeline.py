@@ -41,7 +41,9 @@ def _key(name: str) -> str:
 
 
 def _pick(data_ct: np.ndarray, ch_names: Optional[List[str]], wanted: List[str]):
-    """Return (wanted x T array with zeros for missing channels, number of channels found, order_assumed).
+    """Return (wanted x T array with zeros for missing channels, number of channels found,
+    order_assumed, matched_trained_channels, deactivated_extra_channels).
+    Extra channels outside `wanted` are strictly deactivated (excluded and never passed to the model).
     Without recognisable electrode labels, a recording with exactly len(wanted) channels is assumed to be in
     the standard order of `wanted`; the caller reports that assumption."""
     out = np.zeros((len(wanted), data_ct.shape[1]), dtype=np.float32)
@@ -49,13 +51,21 @@ def _pick(data_ct: np.ndarray, ch_names: Optional[List[str]], wanted: List[str])
     for i, c in enumerate(ch_names or []):
         idx.setdefault(_key(c), i)
     found = 0
+    matched_names: List[str] = []
+    used_indices = set()
     for j, w in enumerate(wanted):
         i = idx.get(_key(w))
         if i is not None:
-            out[j] = data_ct[i]; found += 1
+            out[j] = data_ct[i]
+            found += 1
+            matched_names.append(w)
+            used_indices.add(i)
     if found == 0 and data_ct.shape[0] == len(wanted):
-        return data_ct.astype(np.float32), len(wanted), True
-    return out, found, False
+        return data_ct.astype(np.float32), len(wanted), True, list(wanted), []
+    deactivated_names = [str(c) for i, c in enumerate(ch_names or []) if i not in used_indices]
+    if not ch_names and data_ct.shape[0] > found:
+        deactivated_names = [f"CH_{i+1}" for i in range(data_ct.shape[0]) if i not in used_indices]
+    return out, found, False, matched_names, deactivated_names
 
 
 def _resample(x: np.ndarray, fs: float, target: float) -> np.ndarray:
@@ -97,20 +107,24 @@ class _NHRN:
                         {'P1', 'P2', 'P5', 'P6'}, {'PO7', 'PO8', 'POz'}]
 
     def predict(self, data_ct, fs, ch_names) -> Dict[str, Any]:
-        canon, found, assumed = _pick(data_ct, ch_names, self.canonical)
+        canon, found, assumed, matched, extra_non_canon = _pick(data_ct, ch_names, self.canonical)
         if found < self.MIN_CANONICAL:
             return {"applicable": False, "reason": f"NHRN-PD needs the 32-channel 10-10 montage; {found}/32 found"}
         keys = [_key(c) for c in (ch_names or [])]
         exg = [i for i, k in enumerate(keys) if re.fullmatch(r"exg[1-8]", k)]
         scalp_extra = {k: i for i, k in enumerate(keys)}
+        aux_used_keys = set()
         x = np.concatenate([canon, np.zeros((8, data_ct.shape[1]), np.float32)])
         if len(exg) == 8:
             x[32:] = data_ct[sorted(exg, key=lambda i: keys[i])]
+            aux_used_keys.update(keys[i] for i in exg)
         else:
             for r, members in enumerate(self.regions):
                 rows = [scalp_extra[_key(m)] for m in members if _key(m) in scalp_extra]
                 if rows:
                     x[32 + r] = data_ct[rows].mean(0)
+                    aux_used_keys.update(_key(m) for m in members if _key(m) in scalp_extra)
+        deactivated = [c for c in extra_non_canon if _key(c) not in aux_used_keys]
         x = _resample(x, fs, 512.0)
         sos = butter(4, [1.0, 45.0], btype="band", fs=512.0, output="sos")
         x = sosfiltfilt(sos, x, axis=-1).astype(np.float32)
@@ -121,11 +135,14 @@ class _NHRN:
         with self.torch.no_grad():
             pw = self.model(self.torch.tensor(w)).reshape(-1).numpy().astype(float)   # P(PD) of every 2-s window
         p = float(pw.mean())
-        return {"applicable": True, "prediction": "Parkinson's Disease" if p >= 0.5 else "Healthy",
+        return {"applicable": True, "prediction": "Parkinson's Disease" if p >= 0.5 else "PD-Negative (Non-PD)",
                 "probability": max(p, 1 - p), "class_probabilities": {"Healthy": 1 - p, "Parkinson's Disease": p},
                 "window_summary": {"sd": float(pw.std()), "q10": float(np.quantile(pw, 0.1)), "q90": float(np.quantile(pw, 0.9)),
                                    "frac_pd": float(np.mean(pw >= 0.5))},
-                "n_windows": int(len(w)), "channels_found": found, "channel_order_assumed": assumed}
+                "n_windows": int(len(w)), "channels_found": found, "channel_order_assumed": assumed,
+                "active_trained_channels": matched, "deactivated_extra_channels": deactivated,
+                "n_deactivated_channels": len(deactivated),
+                "frequency_spec": f"{fs:.0f} Hz -> 512 Hz, 1-45 Hz band-pass, 2-s windows"}
 
 
 class _Neuroformer:
@@ -143,7 +160,7 @@ class _Neuroformer:
         self.model = nfi.load_model_h5(os.path.join(d, "best_model.h5"), torch.device("cpu"))
 
     def predict(self, data_ct, fs, ch_names) -> Dict[str, Any]:
-        x, found, assumed = _pick(data_ct, ch_names, STD19)
+        x, found, assumed, matched, deactivated = _pick(data_ct, ch_names, STD19)
         if found < 15:
             return {"applicable": False, "reason": f"Neuroformer needs the 19-channel 10-20 montage; {found}/19 found"}
         w = _windows(_resample(x, fs, 500.0), 2500, 2500)
@@ -152,9 +169,14 @@ class _Neuroformer:
         with self.torch.no_grad():
             pr = self.torch.softmax(self.model(self.torch.tensor(self.nfi.normalize(w))).float(), -1).mean(0).numpy()
         k = int(pr.argmax())
-        return {"applicable": True, "prediction": self.CLASSES[k], "probability": float(pr[k]),
+        raw_cls = self.CLASSES[k]
+        pred_label = "AD/FTD-Negative (CN)" if raw_cls == "CN" else raw_cls
+        return {"applicable": True, "prediction": pred_label, "probability": float(pr[k]),
                 "class_probabilities": {c: float(v) for c, v in zip(self.CLASSES, pr)}, "n_windows": int(len(w)),
-                "channels_found": found, "channel_order_assumed": assumed}
+                "channels_found": found, "channel_order_assumed": assumed,
+                "active_trained_channels": matched, "deactivated_extra_channels": deactivated,
+                "n_deactivated_channels": len(deactivated),
+                "frequency_spec": f"{fs:.0f} Hz -> 500 Hz, 5-s segments, 19 canonical 10-20 leads"}
 
 
 class _Spectra:
@@ -172,7 +194,7 @@ class _Spectra:
         self.model.eval()
 
     def predict(self, data_ct, fs, ch_names) -> Dict[str, Any]:
-        x, found, assumed = _pick(data_ct, ch_names, STD19)
+        x, found, assumed, matched, deactivated = _pick(data_ct, ch_names, STD19)
         if found < 15:
             return {"applicable": False, "reason": f"SPECTRA-SZ needs the 19-channel 10-20 montage; {found}/19 found"}
         w = _windows(_zscore(_resample(x, fs, 200.0)), 1024, 512)
@@ -184,9 +206,12 @@ class _Spectra:
                              pad_mask=t.zeros((1, n), dtype=t.bool), device_id=t.zeros(1, dtype=t.long),
                              protocol_id=t.zeros(1, dtype=t.long))
         p = float(t.softmax(out["logits"], -1)[0, 1])
-        return {"applicable": True, "prediction": "Schizophrenia" if p >= 0.5 else "Healthy",
+        return {"applicable": True, "prediction": "Schizophrenia" if p >= 0.5 else "SZ-Negative (Non-SZ)",
                 "probability": max(p, 1 - p), "class_probabilities": {"Healthy": 1 - p, "Schizophrenia": p},
-                "n_windows": int(n), "channels_found": found, "channel_order_assumed": assumed}
+                "n_windows": int(n), "channels_found": found, "channel_order_assumed": assumed,
+                "active_trained_channels": matched, "deactivated_extra_channels": deactivated,
+                "n_deactivated_channels": len(deactivated),
+                "frequency_spec": f"{fs:.0f} Hz -> 200 Hz, 5.12-s windows, 19 canonical 10-20 leads"}
 
 
 @functools.lru_cache(maxsize=None)
@@ -316,7 +341,12 @@ def _cmo_report(referral: str, decision: Dict, results: Dict, cmo: Dict, guideli
         lines.append(f"Five-class decision: {five['decision']} ({five.get('method')}{conf}).")
     lines.append(f"Routed to {decision['selected_model']} (tau_route={decision.get('tau_route')}, alpha_ambig={decision.get('alpha_ambig')}).")
     for k, r in results.items():
-        lines.append(f"- {k}: {r['prediction']} (p={r['probability']:.2f})" if r.get("applicable") else f"- {k}: not run ({r.get('reason')})")
+        if r.get("applicable"):
+            ch_info = f"; {r.get('channels_found')} trained ch active, {r.get('n_deactivated_channels', 0)} extra ch deactivated"
+            lines.append(f"- {k}: {r['prediction']} (p={r['probability']:.2f}{ch_info})")
+        else:
+            lines.append(f"- {k}: not run ({r.get('reason')})")
+    lines.append("Note: Individual specialist negative outputs indicate target-disorder absence; global HC is issued only by the Virtual CMO when all applicable specialists are negative.")
     lines.append(f"delta_conflict={cmo.get('delta_conflict')}; " + ("flagged for clinician review (gamma_guard=1)." if cmo.get("gamma_guard") else "no conflict flag."))
     if guidelines:
         lines.append("Guideline context: " + "; ".join(g["source"] for g in guidelines[:3]) + ".")
@@ -373,8 +403,9 @@ def run_andi(data_uv: np.ndarray, fs: float, ch_names: Optional[List[str]], file
     primary = results.get(decision["selected_model"], {})
     # five-class Virtual CMO decision (improved agent: hard gate, then learned arbiter)
     tel = decision["telemetry"]
+    sq = signal_quality(data_uv.T, fs)
     rec = {"gate": int(decision["phi_gate"]), "sigma": tel["sigma"], "h_spec": tel["h_spec"], "noise_hat": tel["noise_hat"],
-           "n_ch": int(data_uv.shape[1]), **signal_quality(data_uv.T, fs)}
+           "n_ch": int(data_uv.shape[1]), **sq}
     for k, v in results.items():
         rec[f"{k}_applicable"] = bool(v.get("applicable"))
         if v.get("applicable"):
@@ -385,4 +416,4 @@ def run_andi(data_uv: np.ndarray, fs: float, ch_names: Optional[List[str]], file
                 rec[f"{k}_p"] = cp[disease[k]]
     five = five_class_decision(rec, abstain_below)
     return {"routing": decision, "results": results, "primary_result": primary, "cmo": cmo, "five_class": five,
-            "guidelines": guidelines, "report": _cmo_report(ref, decision, results, cmo, guidelines, five)}
+            "signal_quality": sq, "guidelines": guidelines, "report": _cmo_report(ref, decision, results, cmo, guidelines, five)}

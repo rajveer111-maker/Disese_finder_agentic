@@ -1,0 +1,45 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\definecolor{natureNavy}{HTML}{1B365D}
+\pagestyle{empty}
+\begin{document}
+
+\noindent{\large\bfseries\sffamily\color{natureNavy} National Yang Ming Chiao Tung University}\\
+{\small\sffamily School of Medicine, Hsinchu, Taiwan \quad|\quad Department of Medical Research, Taipei Veterans General Hospital, Taipei, Taiwan}
+
+\vspace{10pt}
+\hrule
+\vspace{14pt}
+
+\noindent\textbf{To:} The Editors, \textit{Communications Medicine} (Nature Portfolio)\\[4pt]
+\noindent\textbf{Date:} \today\\[4pt]
+\noindent\textbf{Subject:} Submission of Original Research Manuscript: \textit{``ANDI: Agentic Neurological Disorder Identifier---A Multi-Agent Decision Support Framework for Electroencephalography-Based Diagnosis''}
+
+\vspace{10pt}
+\noindent Dear Editors,
+
+\vspace{8pt}
+We are pleased to submit our manuscript entitled \textit{``ANDI: Agentic Neurological Disorder Identifier---A Multi-Agent Decision Support Framework for Electroencephalography-Based Diagnosis''} for consideration as an Article in \textit{Communications Medicine}.
+
+Although disorder-specific deep-learning classifiers achieve strong benchmark accuracy on scalp electroencephalography (EEG), deploying them safely in hospital laboratories remains challenging: single-disease models fail silently on corrupted recordings, assume fixed electrode montages, and cannot resolve conflicting predictions or abstain on uncertain cases. We developed \textbf{ANDI} (Agentic Neurological Disorder Identifier), a complete online application (FastAPI back end and Next.js clinician dashboard) that accepts EEG of any montage with a referral note, screens signal quality, routes to released specialist networks (NHRN-PD, Neuroformer, SPECTRA-SZ), and issues a calibrated five-class decision (healthy control, PD, AD, SZ, or Uncertain) via a learned arbiter and Virtual Chief Medical Officer report.
+
+\textbf{Key findings of direct clinical and translational relevance:}
+\begin{itemize}
+    \item \textbf{Multi-Cohort Orchestration \& Arbiter-Level LOPO Evaluation:} Across 666 60-s uploads from 446 participants in six public cohorts (arbiter-level leave-one-participant-out validation with unchanged, frozen specialist weights; explicitly reported as an upper bound because the specialists were originally trained on these cohorts), ANDI achieves 85.4\% five-class accuracy (89.6\% balanced accuracy, $\kappa = 0.81$), outperforming a leakage-free monolithic spectral classifier (76.4\%, McNemar $p < 10^{-6}$) and fixed-threshold arbitration (52.9\%, $p < 10^{-54}$). Selective abstention raises accuracy to 90.4\% at 70\% coverage.
+    \item \textbf{Safeguards, Four-Cohort 3-Disorder Unseen External Validation \& Channel Harmonisation:} Across four independent, fully unseen external cohorts spanning all three target disorder domains---PD (Tel Aviv, ds007526, $n = 144$), AD/MMSE (Tehran, ds003800, $n = 11$), and first-episode psychosis (FEP-1 ds003944, $n = 81$; FEP-2 ds003947, $n = 61$; 297 unseen participants, 363 uploads total)---harmonised ANDI recognises 100\% (66/66) of corrupted uploads (versus 71.2\% for fixed rules) with zero cross-disorder AD/SZ false positives on unseen PD and zero PD/SZ false positives on unseen AD under standard ANDI. Uncalibrated zero-shot diagnostic transfer is honestly quantified (standalone frozen specialist AUCs 0.357--0.499; zero-shot ANDI 0.29--0.61). Evaluating unseen-site local calibration (target-site adaptation) of a lightweight regularised spectral arbiter under strict nested participant-grouped five-fold CV (inner hyperparameter tuning and scaling exclusively within training folds) significantly lifts PD-TelAviv ($n = 144$: 116 PD, 28 HC) AUC to 0.744 (95\% CI 0.643--0.836; fold mean $0.761 \pm 0.160$; paired bootstrap $p = 0.009$ vs.\ NHRN-PD 0.499) without retraining any deep specialist, while on FEP-1 ($n = 81$) subject-wise unsupervised full-recording clean-epoch regional spectral and functional-connectivity adaptation yields a moderate, statistically above-chance gain (AUC 0.674, 95\% CI 0.551--0.790; $p = 0.002$ vs.\ chance, $p = 0.088$ vs.\ zero-shot; balanced accuracy 64.3\%; single 60-s clip 0.495), demonstrating transparently both the transferability of ANDI's safety layer and the domain-specific requirements of target-site calibration.
+    \item \textbf{Clinical Validity and Hospital Readiness:} Predicted AD probability strongly tracks cognitive decline (MMSE Spearman $\rho = -0.82$, $p < 10^{-15}$), while PD detection is invariant to motor severity (UPDRS $p = 0.90$) and sex within cohorts (68.3\% vs.\ 67.6\%). The complete pipeline runs on a single CPU in 0.15\,s per 19-channel upload without a GPU.
+\end{itemize}
+
+We confirm that this manuscript is original, has not been published elsewhere, and is not under consideration by another journal. All data analysed are publicly available and de-identified, and the complete ANDI source code, released specialist weights, trained arbiter, and evaluation scripts are openly available at \url{https://github.com/rajveer111-maker/Disese_finder_agentic} (release \texttt{v1.1-paper}). All authors have approved this submission and declare no competing interests.
+
+\vspace{12pt}
+\noindent Sincerely,\\[14pt]
+\textbf{Rajveer Singh Lalawat}$^{*}$ (on behalf of Edwin C. Kan and Albert Chih-Chieh Yang)\\
+School of Medicine, National Yang Ming Chiao Tung University, Hsinchu, Taiwan\\
+Email: \texttt{rajveerlalawat@nycu.edu.tw}
+
+\end{document}

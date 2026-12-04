@@ -1,0 +1,95 @@
+{
+  "ds003800_unseen_ad_mmse": {
+    "n_subjects": 11,
+    "n_mmse_le24": 7,
+    "n_mmse_ge26": 4,
+    "n_channels": 19,
+    "standard_andi": {
+      "n_clinical": 11,
+      "n_corrupted": 6,
+      "corrupted_recall": 1.0,
+      "clinical_called": {
+        "HC": 8,
+        "PD": 0,
+        "AD": 1,
+        "SZ": 0,
+        "Uncertain": 2
+      },
+      "auc": 0.2857142857142857
+    },
+    "harmonised_andi": {
+      "n_clinical": 11,
+      "n_corrupted": 6,
+      "corrupted_recall": 1.0,
+      "clinical_called": {
+        "HC": 10,
+        "PD": 0,
+        "AD": 0,
+        "SZ": 0,
+        "Uncertain": 1
+      },
+      "auc": 0.2857142857142857
+    },
+    "fixed_rules": {
+      "n_clinical": 11,
+      "n_corrupted": 6,
+      "corrupted_recall": 0.3333333333333333,
+      "clinical_called": {
+        "HC": 7,
+        "PD": 0,
+        "AD": 2,
+        "SZ": 2,
+        "Uncertain": 0
+      },
+      "auc": null
+    },
+    "standalone_neuroformer_ad_auc": 0.35714285714285715,
+    "standalone_neuroformer_mmse_spearman_rho": 0.01830706754905046,
+    "standalone_neuroformer_mmse_p": 0.9573939738453027
+  },
+  "ds004504_out_of_class_ftd": {
+    "n_subjects": 23,
+    "standard_andi": {
+      "n_clinical": 23,
+      "n_corrupted": 0,
+      "corrupted_recall": null,
+      "clinical_called": {
+        "HC": 23,
+        "PD": 0,
+        "AD": 0,
+        "SZ": 0,
+        "Uncertain": 0
+      },
+      "auc": null
+    },
+    "harmonised_andi": {
+      "n_clinical": 23,
+      "n_corrupted": 0,
+      "corrupted_recall": null,
+      "clinical_called": {
+        "HC": 23,
+        "PD": 0,
+        "AD": 0,
+        "SZ": 0,
+        "Uncertain": 0
+      },
+      "auc": null
+    },
+    "fixed_rules": {
+      "n_clinical": 23,
+      "n_corrupted": 0,
+      "corrupted_recall": null,
+      "clinical_called": {
+        "HC": 19,
+        "PD": 0,
+        "AD": 0,
+        "SZ": 4,
+        "Uncertain": 0
+      },
+      "auc": null
+    },
+    "mean_nf_FTD_prob": 0.8064758103826771,
+    "mean_nf_AD_prob": 0.09525721163853355,
+    "mean_nf_CN_prob": 0.09826697700697443
+  }
+}

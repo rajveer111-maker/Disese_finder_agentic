@@ -1,0 +1,62 @@
+{
+  "cohort": "OpenNeuro ds007526 (Tel Aviv PD-EEG, unseen)",
+  "n_participants": 144,
+  "n_pd": 116,
+  "n_hc": 28,
+  "n_corrupted": 31,
+  "n_uploads": 175,
+  "n_channels_sample": 65,
+  "nhrn_pd_applicable_count": 144,
+  "standalone_nhrn_pd_auc": 0.4987684729064039,
+  "standard_andi": {
+    "n_uploads": 175,
+    "n_clinical": 144,
+    "n_corrupted": 31,
+    "corrupted_recall": 1.0,
+    "clinical_accuracy": 0.3958333333333333,
+    "pd_sensitivity": 0.3879310344827586,
+    "hc_specificity": 0.42857142857142855,
+    "pd_vs_hc_auc": 0.4088669950738916,
+    "clinical_called": {
+      "HC": 73,
+      "PD": 60,
+      "AD": 0,
+      "SZ": 0,
+      "Uncertain": 11
+    }
+  },
+  "harmonised_andi": {
+    "n_uploads": 175,
+    "n_clinical": 144,
+    "n_corrupted": 31,
+    "corrupted_recall": 1.0,
+    "clinical_accuracy": 0.3611111111111111,
+    "pd_sensitivity": 0.39655172413793105,
+    "hc_specificity": 0.21428571428571427,
+    "pd_vs_hc_auc": 0.4042487684729064,
+    "clinical_called": {
+      "HC": 65,
+      "PD": 62,
+      "AD": 8,
+      "SZ": 0,
+      "Uncertain": 9
+    }
+  },
+  "fixed_rules": {
+    "n_uploads": 175,
+    "n_clinical": 144,
+    "n_corrupted": 31,
+    "corrupted_recall": 0.9032258064516129,
+    "clinical_accuracy": 0.2847222222222222,
+    "pd_sensitivity": 0.35344827586206895,
+    "hc_specificity": 0.0,
+    "pd_vs_hc_auc": null,
+    "clinical_called": {
+      "HC": 2,
+      "PD": 47,
+      "AD": 2,
+      "SZ": 4,
+      "Uncertain": 89
+    }
+  }
+}

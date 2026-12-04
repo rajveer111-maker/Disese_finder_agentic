@@ -1,0 +1,655 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.15}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{setspace}
+\usepackage[super,comma,sort&compress]{natbib}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage[hidelinks]{hyperref}
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.80}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+
+\definecolor{natureNavy}{HTML}{1B365D}
+\definecolor{natureTeal}{HTML}{0D7A6F}
+\definecolor{natureSlate}{HTML}{334155}
+\definecolor{boxBg}{HTML}{F1F5F9}
+\hypersetup{colorlinks=true,linkcolor=natureNavy,citecolor=natureTeal,urlcolor=natureNavy}
+
+\titleformat{\section}{\large\bfseries\sffamily\color{natureNavy}}{}{0em}{}
+\titleformat{\subsection}{\normalsize\bfseries\sffamily\color{natureSlate}}{}{0em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+\captionsetup{font={small,sf},labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\onehalfspacing
+\setlength{\textfloatsep}{12pt plus 2pt minus 2pt}
+\hyphenation{elec-tro-en-ceph-a-lo-gra-phy}
+
+\begin{document}
+
+% ============================================================================
+% TITLE BLOCK
+% ============================================================================
+\begin{center}
+{\LARGE\bfseries\sffamily\color{natureNavy}
+ANDI: Agentic Neurological Disorder Identifier\\[3pt]
+{\Large A Multi-Agent Decision Support Framework for\\
+Electroencephalography-Based Diagnosis}\par}
+
+\vspace{10pt}
+{\normalsize\sffamily Rajveer Singh Lalawat$^{1,*}$, Edwin C. Kan$^{1}$ \& Albert Chih-Chieh Yang$^{1,2}$\par}
+
+\vspace{6pt}
+{\small\sffamily\color{natureSlate}
+$^{1}$School of Medicine, National Yang Ming Chiao Tung University, Hsinchu, Taiwan.\\
+$^{2}$Department of Medical Research, Taipei Veterans General Hospital, Taipei, Taiwan.\\
+$^{*}$Correspondence: \texttt{rajveerlalawat@nycu.edu.tw}\par}
+\end{center}
+
+\vspace{2pt}
+\hrule
+\vspace{8pt}
+
+% ============================================================================
+% ABSTRACT
+% ============================================================================
+\section*{Abstract}
+\noindent\textbf{Background:} Routine electroencephalography (EEG) is recorded in suspected Parkinson's disease (PD), Alzheimer's disease (AD) and schizophrenia (SZ), but single-disorder classifiers cannot be used safely without quality gating, montage-aware routing and abstention.
+
+\noindent\textbf{Methods:} We developed ANDI, an online clinical decision-support application that ingests routine EEG of any montage with a referral note, rejects unusable signals, routes requests to three frozen specialist networks (NHRN-PD, Neuroformer, SPECTRA-SZ) with extra non-trained channels deactivated, and outputs a five-class decision (healthy control, PD, AD, SZ, Uncertain) via a learned arbiter. We evaluated ANDI on 666 primary uploads (446 participants, six public cohorts) under arbiter-level leave-one-participant-out validation (noting in-sample frozen specialists) and four unseen external cohorts (297 participants, 363 uploads: PD-TelAviv, AD-Tehran, FEP-1, FEP-2).
+
+\noindent\textbf{Results:} ANDI processes a 19-channel recording in 0.15\,s on one CPU. On the primary cohorts, it reaches 85.4\% five-class accuracy, rising to 86.2\% with channel harmonisation---an upper bound given the in-sample specialists that still beats a monolithic spectral classifier at 76.4\% and fixed rules at 52.9\% ($p < 10^{-6}$), flags 97.4\% of corrupted inputs and tracks withheld AD cognitive scores ($\rho = -0.82$). Across the four unseen external cohorts, safeguards transfer out of the box, catching all 66 corrupted uploads with zero false cross-disorder calls on PD-TelAviv and AD-Tehran, whereas uncalibrated zero-shot diagnostic transfer remains near chance. Under strict subject-wise nested five-fold cross-validation without deep-model retraining, local site calibration raises PD-TelAviv AUC to 0.744 ($p = 0.009$ versus standalone NHRN-PD at 0.499), and combining unsupervised clean-epoch regional spectral and functional-connectivity features lifts FEP-1 to a moderate, above-chance AUC of 0.674 ($p = 0.002$ versus chance; $p = 0.088$ versus zero-shot).
+
+\noindent\textbf{Conclusions:} ANDI enables fast, locally deployable EEG pre-screening with reliable artefact rejection, motivating prospective shared-montage hospital validation and local calibration.
+
+\vspace{6pt}
+% ============================================================================
+% PLAIN LANGUAGE SUMMARY
+% ============================================================================
+\noindent\colorbox{boxBg}{%
+\begin{minipage}{\dimexpr\textwidth-2\fboxsep\relax}
+\vspace{4pt}
+\textbf{\sffamily\color{natureNavy}Plain language summary}\\[3pt]
+{\small Brain-wave recordings (electroencephalograms, EEG) are routinely taken from people who may have Parkinson's disease, Alzheimer's disease or schizophrenia. Computer programs can recognise each of these conditions in EEG, but each program is built for one condition, expects a specific electrode layout, and can give a confident answer even when the recording is faulty. Here we describe ANDI, an online application that sits in front of three such programs. ANDI checks that a recording is usable, reads the doctor's referral note, chooses which program to run, and combines their outputs into one of five answers: healthy, Parkinson's, Alzheimer's, schizophrenia, or ``uncertain'' (meaning that a specialist should look). We tested the complete application on 666 recordings from 446 people in six public collections (including deliberately damaged recordings), holding each person out when training the decision arbiter while keeping the three previously trained specialist programs unchanged, and also tested on four independent external collections spanning Parkinson's disease, Alzheimer's disease and first-episode psychosis (297 people whose data none of the models had seen). On the primary collections, ANDI answered correctly for 85\% of recordings (an upper bound because the underlying specialist programs were trained on those collections), caught 100\% of damaged recordings across all four external collections, and responded in a fraction of a second on an ordinary computer. Without local site calibration, diagnostic accuracy dropped to near chance on new hospitals, but lightweight local calibration on an external Parkinson's collection significantly lifted detection without retraining any deep model. ANDI is a research prototype and not a medical device; these findings justify prospective validation and site calibration in a hospital EEG laboratory.}
+\vspace{4pt}
+\end{minipage}}
+
+\vspace{10pt}
+
+% ============================================================================
+% INTRODUCTION
+% ============================================================================
+\section{Introduction}
+Parkinson's disease (PD), Alzheimer's disease (AD) and schizophrenia (SZ) together affect a large share of the global population and are priorities of international neurological action plans\cite{who}. Scalp electroencephalography (EEG) is non-invasive, inexpensive and available in most hospitals, and each of the three conditions alters it in a characteristic way: exaggerated beta synchrony in PD\cite{hammond2007pathological}, spectral slowing and loss of functional connectivity in AD\cite{klepl2022tnsre,lalawat2023neuroformer}, and abnormal gamma-band synchrony in SZ\cite{spencer2003gamma}. Deep networks classify individual disorders from EEG with high accuracy\cite{craik2019deep,roy2019chrononet,klepl2022tnsre,song2023conformer,siuly2020sz,chu2023jbhi,chang2023jbhi}, and large language models (LLMs) now reason fluently over clinical text\cite{singhal2023medpalm,nori2023gpt4med,mshealthcare}.
+
+Combining several disorder-specific models in one clinical workflow, however, remains difficult\cite{rajpurkar2022ai,xiong2024benchmarking,topol2019highperf}. A hospital-grade pipeline must accept heterogeneous file formats and electrode montages, reject unusable signals before any model sees them, decide which specialist an ambiguous referral calls for, resolve disagreement between specialists, and report its own uncertainty rather than force a diagnosis. Existing frameworks for clinical AI\cite{esteva2019guide,cardoso2022monai} usually serve a single modality or leave the choice of model to the clinician\cite{lewis2020rag,mshealthcare}. As a consequence, a classifier that performs well on a curated benchmark can emit a confident disease label on a flatline, a mains-contaminated or a half-disconnected recording---a failure that is invisible in cohort-level accuracy but unacceptable at the bedside.
+
+Here we introduce ANDI (Agentic Neurological Disorder Identifier), a working application for online EEG decision support. ANDI is built for hospital EEG laboratories as an online service with a clinician dashboard: a technologist uploads a routine EEG export together with the referral note, and ANDI returns a quality verdict, the routing decision, the output of every applicable specialist, and a five-class suggestion for the neurologist (Fig.~\ref{fig:architecture}). The application wraps three previously developed specialist networks\cite{NHRN,lalawat2023neuroformer,aszed2024} in an orchestration layer that (i) screens signal quality, (ii) quantifies how ambiguous the referral is, (iii) selects specialists and declares a specialist \emph{not applicable} rather than running it on padded input, (iv) arbitrates among specialist outputs with a learned model, and (v) abstains when evidence is poor or conflicting.
+
+This paper reports the first of two stages towards deployment. Before ANDI is used in real time in a hospital, we validate the \emph{complete} application, block by block and with the released specialist weights unchanged, across ten public EEG cohorts (743 participants, 1,029 uploads). Our contributions are threefold. First, we describe an orchestration agent with a signal-quality gate, a referral-ambiguity index, trained-channel harmonisation with strict deactivation of extra channels, and a routing policy. Second, we show that a learned arbiter over specialist outputs, telemetry and signal-quality measures produces a calibrated five-class decision (healthy control, PD, AD, SZ, Uncertain) that outperforms both a monolithic spectral classifier (by nine percentage points) and fixed-threshold voting (by 32.5 percentage points) on 666 primary uploads from 446 participants under arbiter-level leave-one-participant-out validation (explicitly noting that the frozen specialists were originally trained on these primary cohorts). Third, we quantify true zero-leakage transfer across four independent external cohorts spanning all three disorder domains (297 unseen participants, 363 uploads)---confirming 100\% out-of-the-box corrupted-recording detection while exposing uncalibrated cross-site domain shift---and evaluate unseen-site local calibration (target-site adaptation) of a lightweight arbiter under strict nested participant-grouped cross-validation without retraining any deep specialist network, alongside clinical correlations, safeguard tests and measured CPU latency.
+
+% ============================================================================
+% RESULTS
+% ============================================================================
+\section{Results}
+
+\subsection{ANDI is an end-to-end application with seven functional blocks}
+ANDI is implemented as a FastAPI back end and an online dashboard (Fig.~\ref{fig:architecture}). A diagnosis request contains an EEG file (CSV, TXT, NPY, EDF or BDF) and an optional free-text referral note, and passes through seven blocks: multi-format ingestion (block 1), telemetry extraction and a signal-quality gate (block 2), referral embedding and guideline retrieval (block 3), the master orchestration agent $\mathcal{A}_{\mathrm{top}}$ (block 4), the specialist networks (block 5), the Virtual Chief Medical Officer (CMO) that issues the five-class decision (block 6), and report generation (block 7). The dashboard displays the routing rationale, the five-class decision with its confidence, and the output of every specialist for clinician review (Fig.~\ref{fig:dashboard}). The deployment diagram in Fig.~\ref{fig:architecture} shows the intended cloud configuration; encrypted archival and the audit trail are not implemented, and all results reported here come from the local, heuristic-only configuration with the specialists run in-process.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig1_andi_architecture_clean.pdf}
+\caption{\textbf{Architecture of ANDI and its Master Orchestration Agent ($\mathcal{A}_{\mathrm{top}}$).} The seven blocks are: (1) multi-format EEG ingestion, (2) telemetry extraction and signal-quality gate $\Phi(\mathbf{t})$, (3) referral ambiguity indexing and guideline retrieval, (4) the master orchestration policy core ($\mathcal{A}_{\mathrm{top}}$), (5) pre-trained specialist checkpoints---NHRN-PD (published, PyTorch \texttt{.pt}), Neuroformer (published, Keras/TensorFlow \texttt{.h5}) and SPECTRA-SZ (manuscript under review, PyTorch \texttt{.pt})---packaged unchanged as Amazon S3 \texttt{model.tar.gz} bundles for AWS SageMaker endpoints or loaded in-process on a local CPU, (6) the Virtual CMO and learned gradient-boosting arbiter (\texttt{.joblib}) issuing the five-class decision, and (7) the clinician dashboard and independent clinical validation. All quantitative results in this manuscript come from the local, heuristic-only configuration with the specialists run in-process.}
+\label{fig:architecture}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig2_dashboard_clean.pdf}
+\caption{\textbf{The running ANDI clinical dashboard.} Vector schematic of the Next.js online interface with the FastAPI back end after processing one of its five bundled example recordings, a 60-s public recording of a person with PD (medication OFF, 40 channels, 512\,Hz). \textbf{a}, Routing by the orchestration agent: telemetry gate ($\Phi = 1$), routing confidence $\tau_{\mathrm{route}} = 0.940$, ambiguity index $\alpha_{\mathrm{ambig}} = 0.00$ and utility of NHRN-PD ($0.94$). \textbf{b}, Five-class decision of the Virtual CMO (PD, 99.7\% confidence) with its structured clinical report. \textbf{c}, Outputs of the pre-trained specialist checkpoints---NHRN-PD (PyTorch \texttt{.pt}, routed primary on the 40-channel montage, 92\% PD), Neuroformer (Keras \texttt{.h5}, parallel rule-out screen on the 19-channel 10--20 subset, AD/FTD-negative, 64\% CN) and SPECTRA-SZ (PyTorch \texttt{.pt}, parallel rule-out screen on the 19-channel 10--20 subset, SZ-negative, 100\% Non-SZ). Because each specialist is a closed-set, disorder-specific classifier, its negative class signifies absence of its target pathology (AD/FTD-negative or SZ-negative) rather than global normality; only the Virtual CMO issues a global healthy-control (HC) verdict when all applicable specialists are negative. The participant belongs to a cohort used to fit the shipped arbiter, so the panels illustrate the application; held-out performance is reported in the sections that follow.}
+\label{fig:dashboard}
+\end{figure}
+
+Table~\ref{tab:specialists} summarises the architecture, publication status, released checkpoint format (\texttt{.pt} / \texttt{.h5} / \texttt{.joblib}), Amazon SageMaker and local CPU packaging, input montage, and verified performance of our three pre-trained specialist networks (NHRN-PD and Neuroformer published; SPECTRA-SZ under review) alongside the learned ANDI Meta-Arbiter.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Summary and verified analysis of pre-trained specialist models packaged in ANDI.}}
+\label{tab:specialists}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{2.3cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{2.5cm}L@{}}
+\toprule
+\textbf{Model (status)} & \textbf{Target} & \textbf{Artifact (size)} & \textbf{Input \& rate} & \textbf{Applicability} & \textbf{Verified performance (LOPO)} \\ \midrule
+NHRN-PD\cite{NHRN} (published) & PD & PyTorch \texttt{.pt} (4.3\,MB) & 40\,ch $\times$ 1024, 512\,Hz, 2-s & $\ge 24/32$ + 8 aux & PD Sens.\ 84.4\%, Spec.\ 89.1\%, F1 79.0\% (UCSD AUC 0.92) \\
+Neuroformer\cite{lalawat2023neuroformer} (published) & AD / CN / FTD & Keras/TF \texttt{.h5} & 19\,ch $\times$ 2500, 500\,Hz, 5-s & $\ge 15/19$ (10--20) & AD Sens.\ 97.2\%, Spec.\ 100.0\%, F1 98.6\% (AUC 1.00; MMSE $\rho=-0.82$) \\
+SPECTRA-SZ (under review; ASZED\cite{aszed2024}) & SZ & PyTorch \texttt{.pt} (3.0\,MB) & 19\,ch $\times$ 1024, 200\,Hz, 5.12-s & $\ge 15/19$ (10--20) & SZ Sens.\ 96.0\%, Spec.\ 98.6\%, F1 92.9\% (ASZED AUC 0.95) \\ \midrule
+\textbf{ANDI Meta-Arbiter} & \textbf{5-class + Unc.} & \texttt{.joblib} (1.3\,MB) & All montages (8--67\,ch) & All accepted uploads & \textbf{85.4\% Acc.\ (89.6\% bal., $\kappa=0.81$); 86.2\% harmonised; 0.15\,s CPU} \\ \bottomrule
+\end{tabularx}
+\par\vspace{3pt}{\scriptsize\raggedright All three specialists are packaged unchanged as \texttt{model.tar.gz} bundles for AWS SageMaker or loaded in-process on 1 CPU; no specialist was retrained. Standalone NHRN-PD AUC across PD cohorts is 0.72--0.87. Sens., sensitivity; Spec., specificity; Unc., Uncertain.\par}
+\end{table}
+
+\subsection{Six primary cohorts and four unseen external cohorts provide 1,029 uploads}
+Table~\ref{tab:cohorts} lists all ten cohorts. The \emph{primary} population comprises the six cohorts whose diagnoses match the specialists' targets (AD, PD, established SZ and their controls; 446 participants). Four independent cohorts spanning all three target disorder domains---PD-TelAviv (OpenNeuro ds007526; 144 participants), AD-Tehran (OpenNeuro ds003800; 11 resting-state participants with MMSE scores), FEP-1 (OpenNeuro ds003944; 81 participants) and FEP-2 (OpenNeuro ds003947; 61 distinct participants, zero overlap with FEP-1)---serve as \emph{unseen external} test cohorts never used for specialist training, arbiter training or model selection (297 unseen participants). Each recording was converted to one 60-s upload, as a clinician would submit it, and processed at its native channel count: 19 channels in AD-EC, AD-EO and AD-Tehran, 20--24 in ASZED, 40 in PD-UCSD, 61--65 in FEP-1, FEP-2 and PD-TelAviv, and 63--67 in PD-Iowa and PD-UNM. To create the Uncertain class, a random 20\% of uploads (one-third in the small AD-Tehran cohort) were also submitted in corrupted form (flatline, 50 or 60\,Hz line noise at five times the EEG standard deviation, disconnection of half of the channels, broadband muscle noise, or amplitude saturation). The primary population therefore comprises 666 uploads (551 clinical, 115 corrupted), and the four unseen external cohorts comprise 363 uploads (297 clinical, 66 corrupted; 1,029 uploads total across 743 participants).
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Cohorts and uploads processed by ANDI.}}
+\label{tab:cohorts}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{@{}lLcclL@{}}
+\toprule
+\textbf{Cohort} & \textbf{Recording} & \textbf{Ch.} & \textbf{Pat./Ctrl.} & \textbf{Uploads} & \textbf{Specialist trained on it} \\ \midrule
+\multicolumn{6}{@{}l}{\emph{Primary population}} \\
+AD-EC\cite{miltiadous2023ad} & AD, rest, eyes closed & 19 & 36/29 & 65+12 & Neuroformer \\
+AD-EO\cite{ntetska2025eo} & Same people, eyes open & 19 & 36/29 & 65+11 & Neuroformer (people) \\
+PD-UCSD\cite{rockhill2020pd} & PD ON/OFF, rest & 40 & 15/16 & 46+13 & NHRN-PD \\
+PD-Iowa\cite{singh2023iowa} & PD, rest & 63--66 & 100/49 & 149+39 & NHRN-PD \\
+PD-UNM\cite{cavanagh2021unm} & PD ON/OFF, rest & 67 & 25/25 & 75+19 & NHRN-PD \\
+ASZED-153\cite{aszed2024} & SZ, rest and tasks & 20--24 & 75/76 & 151+21 & SPECTRA-SZ \\ \midrule
+\textbf{Primary total} (6 cohorts) & & & \textbf{446} & \textbf{551+115} & \\ \midrule
+\multicolumn{6}{@{}l}{\emph{Unseen external test cohorts (all 3 disorder domains; never used in training)}} \\
+PD-TelAviv (ds007526)\cite{katzir2025pd} & PD vs.\ HC, rest & 65 & 116/28 & 144+31 & None \\
+AD-Tehran (ds003800)\cite{lahijanian2022ad} & MMSE $\le 24$ vs.\ $\ge 26$, rest & 19 & 7/4 & 11+6 & None \\
+FEP-1 (ds003944)\cite{salisbury2022fep} & First-episode psychosis, rest 1 & 61 & 50/31 & 81+17 & None \\
+FEP-2 (ds003947)\cite{salisbury2022fep2} & First-episode psychosis, rest 2 & 61--64 & 31/30 & 61+12 & None \\ \midrule
+\textbf{External total} (4 cohorts) & & & \textbf{297} & \textbf{297+66} & \\ \bottomrule
+\end{tabularx}
+\par\vspace{3pt}{\scriptsize\raggedright Uploads are given as clinical + corrupted (true class Uncertain). Participants with frontotemporal dementia (FTD) were excluded. The released NHRN-PD checkpoint (\texttt{nhrn\_best.pt}) incorporates a three-site domain-adversarial head trained across PD-UCSD, PD-Iowa and PD-UNM; Neuroformer was trained on AD-EC (shared participants with AD-EO); SPECTRA-SZ was trained on ASZED-153. Ch., native channel count. EC/EO, eyes closed/open; UCSD, Iowa, UNM, Tel Aviv and Tehran, recording sites; FEP, first-episode psychosis (FEP-1 and FEP-2 share zero participants).\par}
+\end{table}
+
+\subsection{The quality gate blocks unusable signals without rejecting valid EEG}
+The telemetry gate $\Phi(\mathbf{t})$ rejected none of the 632 benchmark clinical uploads (551 primary and 81 FEP-1). On all 366 full recordings of AD-EC, PD-UCSD, ASZED and an auditory SZ cohort, false rejection was 0\% except in ASZED (1.3\%). On 134 clean 60-s excerpts with added artifacts, the gate detected complete flatline (100\%) and 50\,Hz noise at one, five and twenty times the EEG standard deviation (97.8--100\%), and partly detected saturation (14--33\%). It did not detect 60\,Hz noise, partial disconnection, muscle activity, blinks or electrode pops; the learned arbiter recognises the first three of these (see below), whereas blinks and pops were not part of that evaluation.
+
+The gate matters because the specialists, left alone, diagnose corrupted input. Neuroformer called 80.7\% of flatline inputs and 100\% of 50\,Hz-corrupted inputs AD, and flatline input changed the label of NHRN-PD in 82.6\% of recordings; 60\,Hz noise, which the gate passes, still led NHRN-PD to a PD call in 67.4\% of recordings. Without the montage check, NHRN-PD applied to zero-filled 19-channel input returned a constant output (median $P(\mathrm{PD}) = 0.40$ for AD, cognitively normal and FTD recordings alike); ANDI instead reports the model as not applicable.
+
+\subsection{Signal-feature gating, trained-channel harmonisation and specialist dispatch}
+ANDI decides how each uploaded EEG recording is processed and dispatched to its specialists through a deterministic three-stage policy anchored in signal features and trained-channel harmonisation: (i)~\textbf{signal-feature and frequency-domain screening} first extracts broadband spectral entropy ($H_{\mathrm{spec}}$, 0.5--50\,Hz), Welch power-spectral-density shares in the 48--52\,Hz and 58--62\,Hz mains bands and the $>30$\,Hz high-frequency/muscle band, amplitude variance ($\sigma$), clipping and inter-channel spread, rejecting unusable signals via $\Phi(\mathbf{t})$ before any specialist is called and passing the frequency/quality vector to the arbiter; (ii)~\textbf{trained-channel matching, harmonisation and strict deactivation of extra channels} normalises uploaded electrode labels (mapping legacy 10--20 names such as T3/T4/T5/T6 to T7/T8/P7/P8) and aligns the signal exclusively to the canonical channels and frequency specification on which each specialist was trained---NHRN-PD receives its 32 canonical 10--10 scalp leads plus 8 auxiliary/regional channels resampled to 512\,Hz and band-pass filtered to 1--45\,Hz, whereas Neuroformer (500\,Hz, 5-s windows) and SPECTRA-SZ (200\,Hz, 5.12-s windows) receive only their matched 19 canonical 10--20 leads. \emph{All remaining or extra channels outside a specialist's trained montage are strictly deactivated (excluded and never passed into the network)}, preventing uncalibrated channel-mismatch artefacts; when a recording lacks a specialist's trained leads, standard mode marks that specialist not applicable, whereas spherical-spline channel harmonisation reconstructs only the missing trained leads while keeping all extra non-trained channels inactive; and (iii)~\textbf{referral-aware utility scoring} $U(k)$ designates the primary routed specialist while running the remaining applicable specialists as parallel rule-out screens whose outputs are combined with the frequency and signal-quality features by the learned Virtual CMO arbiter.
+
+We tested this routing policy by submitting one real 19-channel recording seven times, changing only the referral note (Supplementary Table~1). Notes naming one target (PD, AD, SZ or a healthy volunteer) route to it ($\alpha_{\mathrm{ambig}} = 0$, $\tau_{\mathrm{route}} = 0.87$--$0.90$). A note mixing PD and AD terms ($\alpha_{\mathrm{ambig}} = 0.50$) routes to Neuroformer, the tie being broken by the channel-count rule. Notes without disease terms ($\alpha_{\mathrm{ambig}} = 1$) default to the healthy baseline with lower confidence (0.60); whole-word matching prevents false matches such as ``ad'' in ``head''. For a real 19-channel ASZED upload with the referral ``first-episode psychosis with auditory hallucinations'' ($H_{\mathrm{spec}} = 0.749$), the rule-based branch computed a utility of $U = 0.914$ for SPECTRA-SZ (of which 0.300 arose from the referral match), 0.614 for the healthy baseline and Neuroformer, and 0.580 for NHRN-PD, whose montage is incomplete; after adding 50\,Hz noise ($H_{\mathrm{spec}} = 0.078$) the same upload was rejected by the gate before routing.
+
+\subsection{A learned arbiter reaches 85.4\% five-class accuracy and outperforms a monolithic classifier}
+On the 666 primary uploads, under leave-one-participant-out validation, ANDI reached 85.4\% accuracy (95\% CI 82.7--88.1), 89.6\% balanced accuracy (87.5--91.6), a macro-F1 of 89.2\% and Cohen's $\kappa = 0.81$ (0.77--0.84) (Fig.~\ref{fig:fiveclass}; Table~\ref{tab:classwise}). A monolithic classifier trained directly on EEG spectral features of the same uploads, with the same validation, reached 67.0\% (63.4--70.6); adding the same telemetry and signal-quality inputs raised it to 76.4\% (73.1--79.6). ANDI was more accurate than both (exact McNemar test: 168 versus 45 discordant uploads, $p < 10^{-17}$; 102 versus 42, $p < 10^{-6}$).
+
+ANDI recognised AD (97.2\%) and SZ (96.0\%) almost perfectly, PD at 84.4\% and controls at 72.8\%. Crucially, cross-disorder specificity was 100\%: across all 180 PD uploads, zero were misclassified as AD or SZ, and across all 72 AD and 75 SZ uploads, zero were misclassified as PD (Fig.~\ref{fig:fiveclass}b). Because each pre-trained specialist is a closed-set, disorder-specific network, an off-target specialist tested on a PD recording outputs its negative class (AD/FTD-negative in Neuroformer; SZ-negative in SPECTRA-SZ; Fig.~\ref{fig:dashboard}c)---signifying absence of its target pathology rather than global neurological normality. The learned Virtual CMO arbiter interprets this joint signature (PD-positive alongside AD-negative and SZ-negative) as PD, issuing a global HC decision only when all applicable specialists are negative; by contrast, fixed-threshold voting treated these off-target rule-out scores as inter-model conflict and misrouted 64\% of PD uploads to Uncertain (below).
+
+ANDI's commonest error was controls called PD (52 of 224). All 80 healthy-control--PD confusions (52 controls called PD and 28 patients called HC) occurred inside the three PD cohorts, where PD uploads outnumber controls two to one (180 versus 90) and NHRN-PD alone reaches only a participant-level area under the receiver operating characteristic curve (AUC) of 0.72--0.87. Controls from the AD and SZ cohorts were never called PD (125 of 134 were correct), whereas only 38 of the 90 PD-cohort controls were called HC. These errors were unrelated to medication (5 of 40 ON and 6 of 40 OFF recordings called HC) and to disease severity (see below).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_andi_5class.png}
+\caption{\textbf{Five-class confusion matrices on the 666 primary uploads} (446 participants; leave-one-participant-out; Unc., Uncertain). \textbf{a}, Monolithic classifier on EEG spectral features plus telemetry and signal-quality inputs. \textbf{b}, ANDI agent with the released specialists and the learned arbiter. Cells show counts and row percentages. All 80 HC--PD errors in \textbf{b} come from the three PD cohorts (PD-Iowa 50, PD-UNM 22, PD-UCSD 8).}
+\label{fig:fiveclass}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Class-wise results on the primary uploads} (leave-one-participant-out; \%).}
+\label{tab:classwise}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{@{}Lccccccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{\textbf{Monolithic}} & \multicolumn{4}{c}{\textbf{ANDI agent}} \\ \cmidrule(lr){3-4} \cmidrule(l){5-8}
+\textbf{Class} & \textbf{$n$} & \textbf{Sens.} & \textbf{F1} & \textbf{Sens.} & \textbf{Spec.} & \textbf{Prec.} & \textbf{F1} \\ \midrule
+HC & 224 & 59.8 & 63.8 & 72.8 & 92.1 & 82.3 & 77.3 \\
+PD & 180 & 81.1 & 76.2 & 84.4 & 89.1 & 74.1 & 79.0 \\
+AD & 72 & 83.3 & 83.3 & 97.2 & 100.0 & 100.0 & 98.6 \\
+SZ & 75 & 80.0 & 75.0 & 96.0 & 98.6 & 90.0 & 92.9 \\
+Uncertain & 115 & 94.8 & 96.9 & 97.4 & 99.8 & 99.1 & 98.2 \\ \midrule
+\multicolumn{2}{@{}l}{Accuracy / $\kappa$} & \multicolumn{2}{c}{76.4 / 0.69} & \multicolumn{4}{c}{85.4 / 0.81} \\
+\multicolumn{2}{@{}l}{Clinical uploads only} & \multicolumn{2}{c}{72.6} & \multicolumn{4}{c}{82.9} \\ \bottomrule
+\end{tabularx}
+\par\vspace{3pt}{\scriptsize\raggedright Monolithic: EEG spectral features plus telemetry and signal-quality inputs. HC, healthy control; Sens., sensitivity; Spec., specificity; Prec., precision.\par}
+\end{table}
+
+Two pre-specified arbiter extensions gave no gain. Adding the 216 EEG spectral features to the arbiter changed HC sensitivity from 72.8\% to 76.8\% and PD sensitivity from 84.4\% to 81.7\%, with balanced accuracy 89.6\% versus 89.1\% (McNemar $p = 1.0$); nested five-fold selection did not favour it (88.5\% versus 88.7\% balanced). Adding window-level statistics from NHRN-PD gave balanced accuracy 89.8\% versus 89.6\% (McNemar $p = 0.86$) and was likewise not favoured by nested selection (88.4\% versus 88.7\%).
+
+\subsection{Every agent component contributes to performance}
+Ablating the agent layer (Table~\ref{tab:ablation}; Fig.~\ref{fig:ablation}a) showed that arbitration by fixed thresholds---the original rule in which the specialist with the highest disease probability $\geq 0.5$ wins unless $\delta_{\mathrm{conflict}} > 0.40$---reached only 52.9\%. On the 40--67-channel recordings all three specialists run and their disagreement sent 116 of the 180 PD uploads (64\%) to Uncertain (226 versus 9 discordant uploads in favour of the agent, $p < 10^{-54}$). A learned arbiter over the specialist outputs alone reached 76.0\%, adding telemetry 80.8\%, and adding the signal-quality measures 85.4\%, mainly by recognising corrupted input (Uncertain recall $73.9\% \rightarrow 84.3\% \rightarrow 97.4\%$).
+
+With these measures ANDI recognised the artifacts that the gate misses: 60\,Hz noise 100\% (gate 0\%), channel disconnection 100\% (0\%), muscle noise 95\% (0\%) and saturation 90\% (10\%), while keeping flatline and 50\,Hz noise at 100\% (Fig.~\ref{fig:robustness}c; Supplementary Table~2). Removing the channel count and the 50/60\,Hz mains-frequency features changed accuracy only from 85.4\% to 84.8\%, indicating that the arbiter does not rely on site-specific cues alone.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Ablation of the agent layer and comparison systems} (primary uploads; leave-one-participant-out; \%).}
+\label{tab:ablation}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{@{}Lcccc@{}}
+\toprule
+\textbf{System} & \textbf{Accuracy} & \textbf{Balanced} & \textbf{Uncertain recall} & \textbf{Clinical only} \\ \midrule
+Fixed-threshold arbitration (no learning) & 52.9 & 61.4 & 62.6 & 50.8 \\
+Learned arbiter: specialist outputs only & 76.0 & 78.7 & 73.9 & 76.4 \\
+\quad + telemetry & 80.8 & 84.9 & 84.3 & 80.0 \\
+\quad + signal-quality measures (\textbf{ANDI agent}) & \textbf{85.4} & \textbf{89.6} & \textbf{97.4} & \textbf{82.9} \\
+\quad without channel count and 50/60\,Hz features & 84.8 & 88.6 & 97.4 & 82.2 \\ \midrule
+Monolithic: EEG spectral features & 67.0 & 68.7 & 71.3 & 66.1 \\
+Monolithic: EEG + telemetry/quality & 76.4 & 79.8 & 94.8 & 72.6 \\ \bottomrule
+\end{tabularx}
+\par\vspace{3pt}{\scriptsize\raggedright Telemetry: $\Phi$, $\sigma$, $H_{\mathrm{spec}}$, $\hat{n}$ and channel count. Monolithic: one five-class classifier on 216 spectral features of each upload, without specialists.\par}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig4_ablation_classwise.pdf}
+\caption{\textbf{Contribution of each agent component and class-wise sensitivity.} \textbf{a}, Accuracy and balanced accuracy of the ablated systems and of two monolithic baselines on the 666 primary uploads (leave-one-participant-out). \textbf{b}, Class sensitivity of the monolithic classifier (EEG plus telemetry and signal-quality inputs) and of the ANDI agent.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{ANDI is stable across validation schemes and well calibrated}
+With participant-grouped five-fold cross-validation and nested model selection, accuracy was 82.7\% (79.5--85.8), with folds at 82.7, 83.5, 83.5, 85.8 and 78.2\%; over ten repeated five-fold partitions it was $85.2 \pm 0.5\%$ (balanced $88.9 \pm 0.3\%$). The expected calibration error of the top label was 0.085. On clinical uploads alone accuracy was 82.9\% (79.7--86.1), so the result is not driven by the Uncertain class (Supplementary Table~3). When ANDI may answer Uncertain on its least confident clinical uploads, accuracy on the answered uploads rises from 83.1\% at full coverage to 87.3\% at 90\% coverage, 89.8\% at 80\% and 90.4\% at 70\% (balanced accuracy 87.7\% rising to 92.7\%; Fig.~\ref{fig:robustness}b).
+
+\subsection{ANDI separates patients from controls within every cohort}
+Within a cohort, patients and controls share the site, montage and mains frequency, so discrimination cannot rely on those cues. Within every primary cohort the agent separated patients from controls (Table~\ref{tab:within}; Fig.~\ref{fig:robustness}a): participant-level AUC was 1.00 in both AD cohorts, 0.95 in ASZED and 0.68--0.92 in the PD cohorts. Montage information nevertheless remains in which specialists can run: in these public cohorts all 40--67-channel recordings come from PD studies, which is the likely reason for the lower specificity in the PD cohorts (33--69\%).
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Accuracy and within-cohort patient-versus-control discrimination per cohort} (leave-one-participant-out).}
+\label{tab:within}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{@{}Lccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Accuracy (\%)}} & \multicolumn{3}{c}{\textbf{ANDI, within cohort}} \\ \cmidrule(lr){2-3} \cmidrule(l){4-6}
+\textbf{Cohort} & \textbf{Monolithic} & \textbf{ANDI} & \textbf{Sens. (\%)} & \textbf{Spec. (\%)} & \textbf{AUC} \\ \midrule
+AD-EC & 87.0 & 100.0 & 100 & 100 & 1.00 \\
+AD-EO & 81.6 & 97.4 & 94 & 100 & 1.00 \\
+PD-UCSD & 67.8 & 86.4 & 90 & 69 & 0.92 \\
+PD-Iowa & 72.9 & 72.9 & 83 & 33 & 0.68 \\
+PD-UNM & 77.7 & 75.5 & 84 & 44 & 0.70 \\
+ASZED & 75.6 & 92.4 & 96 & 88 & 0.95 \\ \bottomrule
+\end{tabularx}
+\par\vspace{3pt}{\scriptsize\raggedright Accuracy over all uploads of the cohort (including corrupted). Sens., patient uploads assigned the cohort's disease; Spec., control uploads assigned HC. AUC, participant level, $P(\mathrm{disease})/(P(\mathrm{disease})+P(\mathrm{HC}))$.\par}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig5_robustness_panels.pdf}
+\caption{\textbf{Within-cohort discrimination, abstention, artifact recognition and channel harmonisation.} \textbf{a}, Accuracy of the monolithic classifier and of ANDI within each cohort, with participant-level AUC above each ANDI bar. \textbf{b}, Accuracy on answered clinical uploads as a function of coverage when ANDI may abstain. \textbf{c}, Percentage of corrupted uploads recognised as Uncertain by the telemetry gate alone and by the full agent. \textbf{d}, Effect of spherical-spline channel harmonisation on overall HC sensitivity, PD-cohort specificity and assignments on the external FEP-1 cohort (percentage of its 81 clinical uploads).}
+\label{fig:robustness}
+\end{figure}
+
+ANDI also compares favourably with published participant-independent results on the same public cohorts (Table~\ref{tab:literature}). The comparison is indicative only, because the studies differ in recordings, segments and protocols, and because the specialists of ANDI were trained on these cohorts, which favours ANDI.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{ANDI beside published participant-independent results on the same public cohorts} (patient versus control).}
+\label{tab:literature}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{2.4cm}Lccc@{}}
+\toprule
+ & \multicolumn{4}{c}{\textbf{Published result}} & \multicolumn{2}{c}{\textbf{ANDI (5-class, LOPO)}} \\ \cmidrule(lr){2-5} \cmidrule(l){6-7}
+\textbf{Cohort} & \textbf{Study} & \textbf{Method} & \textbf{Validation} & \textbf{Acc.} & \textbf{Acc.} & \textbf{AUC} \\ \midrule
+AD-EC (AD vs.\ CN) & Miltiadous et al.\cite{miltiadous2023ad} & Band power + RF & LOSO (4-s) & 77.0\% & 100.0\% & 1.00 \\
+PD-UCSD (ON vs.\ HC) & Bera et al.\cite{bera2025pd} & Band power + SVM & Subject-indep. & 68.1\% & 80.6\% & 0.92 \\
+PD-UCSD (OFF vs.\ HC) & Bera et al.\cite{bera2025pd} & Band power + SVM & Subject-indep. & 64.5\% & 77.4\% & 0.88 \\
+PD-Iowa & Bera et al.\cite{bera2025pd} & Band power + SVM & Subject-indep. & 56.7\% & 66.4\% & 0.68 \\
+PD-Iowa (14/14) & Anjum et al.\cite{anjum2020leapd} & LEAPD (6 leads) & Train UNM, test Iowa & 85.7\% & 66.4\% & 0.68 \\
+PD-UNM (27/27) & Anjum et al.\cite{anjum2020leapd} & LEAPD (6 leads) & Repeated CV & 85.3\% & 70.7\% & 0.70 \\
+ASZED (SZ vs.\ HC) & \multicolumn{4}{l}{No peer-reviewed participant-independent benchmark found} & 92.1\% & 0.95 \\ \bottomrule
+\end{tabularx}
+\par\vspace{3pt}{\scriptsize\raggedright Published values are given as reported (best participant-independent configuration of each study). LOSO/LOPO, leave-one-subject/participant-out; CV, cross-validation; RF, random forest; SVM, support vector machine. For ANDI an upload counts as correct only when a patient is assigned the cohort's disease or a control HC; AUC at participant level.\par}
+\end{table}
+
+\subsection{Clinical analysis: ANDI captures disease presence, tracks cognitive decline, and shows no within-cohort sex disparity}
+Clinical rating scales and patient demographics were withheld from ANDI during training and inference, so post-hoc correlation with standardised assessments provides an independent check on the physiology captured by the arbiter (Table~\ref{tab:clinical_main}). In the AD cohorts, the participant-level AD posterior probability tracked global cognitive impairment, with a strong inverse correlation with Mini-Mental State Examination (MMSE) scores across patients and controls (Spearman $\rho = -0.82$; $n = 65$; $p < 10^{-15}$), although the within-class severity trend among patients alone was modest ($\rho = -0.20$, $p = 0.23$). In the largest PD cohort (PD-Iowa, 100 patients), the predicted PD probability was statistically independent of both motor impairment (Unified Parkinson's Disease Rating Scale, UPDRS: $\rho = 0.01$, $p = 0.90$) and cognitive status (Montreal Cognitive Assessment, MoCA: $\rho = -0.07$, $p = 0.50$). The 17 patients that ANDI missed had the same severity as the 83 it detected (median UPDRS 10 versus 11, $p = 0.28$; MoCA 25 versus 25, $p = 0.60$). This invariance suggests that ANDI captures a binary disease-presence electrophysiological signature rather than a continuous motor-severity gradient, so that milder cases are not systematically missed.
+
+Across the 415 participants with demographic data, accuracy was 87.1\% in women and 79.7\% in men, and declined from 92.7\% below 40 years of age to 77.8\% at 70 years and above (Table~\ref{tab:clinical_main}). Stratification showed that these aggregate differences reflect cohort composition rather than algorithmic bias: the PD cohorts, which pose the most challenging patient--control discrimination, are older (median 70 years) and 63\% male, whereas within those cohorts accuracy was virtually identical in women and men (68.3\% versus 67.6\%).
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Independent clinical rating-scale correlations and demographic subgroup analysis.}}
+\label{tab:clinical_main}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.1cm}>{\raggedright\arraybackslash}p{5.1cm}L@{}}
+\toprule
+\textbf{Clinical / demographic analysis} & \textbf{Verified result} & \textbf{Clinical interpretation} \\ \midrule
+AD posterior probability vs.\ MMSE ($n = 65$) & Spearman $\rho = -0.82$, $p < 10^{-15}$ & Tracks global cognitive decline (AD-only $\rho = -0.20$, $p = 0.23$) \\
+PD posterior probability vs.\ UPDRS (PD-Iowa, $n = 100$) & Spearman $\rho = 0.01$, $p = 0.90$ & Invariant to motor-severity stage \\
+PD posterior probability vs.\ MoCA (PD-Iowa, $n = 100$) & Spearman $\rho = -0.07$, $p = 0.50$ & Independent of cognitive status in PD \\
+Missed vs.\ detected PD patients (17 vs.\ 83) & UPDRS 10 vs.\ 11 ($p = 0.28$); MoCA 25 vs.\ 25 ($p = 0.60$) & Early/milder PD cases not systematically missed \\
+Within-PD-cohort sex parity & Women 68.3\% vs.\ Men 67.6\% & No within-cohort sex disparity \\
+Aggregate sex / age strata ($n = 415$) & 87.1\% W / 79.7\% M; 92.7\% ($<40$\,yr) / 77.8\% ($\ge 70$\,yr) & Reflects older (median 70\,yr), 63\% male PD cohorts \\ \bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Spherical-spline channel harmonisation reaches 86.2\% accuracy and mitigates cross-site montage shift}
+In the default configuration each specialist runs only where its native montage is present, so electrode density itself becomes an implicit feature. We therefore implemented a general, model-agnostic spherical-spline channel harmonisation layer that maps any incoming recording onto the exact canonical trained montage of each specialist---reconstructing any absent trained leads from the recorded scalp electrodes via spherical-spline interpolation while keeping all extra non-trained channels deactivated---and omitted channel count, applicability flags and 50/60\,Hz mains-frequency features from the arbiter. Because every specialist now runs on every upload on an equal, montage-independent footing (for example, evaluating both 19-channel 10--20 and 40--67-channel 10--10 recordings across all three disorder specialists), leave-one-participant-out accuracy rose to 86.2\% (95\% CI 83.5--88.8; balanced accuracy 89.8\%; $\kappa = 0.82$); HC sensitivity improved from 72.8\% to 76.3\% (HC-called-PD errors dropped from 52 to 42); and within-cohort specificity in PD-UCSD and PD-UNM rose from 69\% and 44\% to 88\% and 56\% (AUC 0.76 versus 0.70 in PD-UNM) (Fig.~\ref{fig:robustness}d; Supplementary Table~4).
+
+\subsection{Zero-leakage external validation across all three disorder domains confirms safeguard transfer and quantifies uncalibrated domain shift}
+To evaluate true zero-leakage generalisation where neither the frozen specialists nor the arbiter had seen any participant, we applied ANDI unchanged to four independent external cohorts spanning all three target disorder domains (PD, AD, SZ, HC and Uncertain; no FTD): PD-TelAviv (OpenNeuro ds007526; 144 participants, 175 uploads, 65 channels), AD-Tehran (OpenNeuro ds003800; 11 resting-state participants with MMSE scores, 17 uploads, 19 channels), FEP-1 (OpenNeuro ds003944; 81 participants, 98 uploads, 61 channels) and FEP-2 (OpenNeuro ds003947; 61 distinct participants, 73 uploads, 61--64 channels)---totalling 297 unseen participants and 363 uploads across three countries (Table~\ref{tab:external}).
+
+Across all four unseen cohorts, safeguards and cross-disorder exclusions transferred out of the box: harmonised ANDI recognised all 66 of 66 corrupted uploads as Uncertain (100\% recall on every cohort; standard ANDI 65/66 [98.5\%], against only 47/66 [71.2\%] for fixed-threshold rules). Under standard ANDI, cross-disorder false-positive leakage was 0\% on PD-TelAviv (0 false AD and 0 false SZ calls across 144 uploads), 0\% on AD-Tehran (0 false PD and 0 false SZ calls across 11 uploads) and 0\% false AD calls across all 142 FEP uploads. Conversely, uncalibrated cross-site diagnostic discrimination was near chance on the powered PD and psychosis cohorts before local site calibration: standalone frozen specialists achieved target-versus-HC AUCs of 0.499 (NHRN-PD on PD-TelAviv) and 0.443 (SPECTRA-SZ on FEP-2), and zero-shot ANDI achieved AUCs of 0.41 on PD-TelAviv, 0.514 on FEP-1 and 0.50 (standard) rising to 0.61 (harmonised) on FEP-2. Notably, AD-Tehran (ds003800) contains only $n = 11$ resting-state cognitive-screening participants without clinical AD/HC group labels (7 MMSE $\le 24$, 4 MMSE $\ge 26$), making it severely underpowered for diagnostic AUC estimation (Neuroformer AUC 0.357, 95\% CI 0.000--0.910; ANDI 0.29); accordingly, AD-Tehran serves primarily as an unseen 19-channel safeguard and cross-disorder specificity test (100\% corrupted recall, 0\% false PD/SZ calls) rather than a powered AD diagnostic benchmark. Removing montage shortcuts via spherical-spline harmonisation improved corrupted recall to 100\% across all four cohorts, cut false PD calls on both FEP cohorts (68 to 36 on FEP-1; 50 to 46 on FEP-2) and lifted FEP-2 AUC from 0.50 to 0.61. To test that Stage-2 target-site adaptation hypothesis directly without retraining any deep specialist network, we evaluated \emph{unseen-site local calibration} (noting that while the deep specialists remain completely unseen to the target site, the lightweight local arbiter is fitted on labelled target-site participants and therefore represents target-site adaptation rather than zero-shot evaluation). We used strict nested participant-grouped five-fold cross-validation (\texttt{StratifiedGroupKFold} grouped by participant ID, ensuring participants and any repeated recordings never cross folds; feature scaling, inner three-fold hyperparameter tuning of regularisation $C \in \{0.01, 0.05, 0.1, 0.5, 1.0\}$ and arbiter fitting occur exclusively inside each outer training fold, never touching test-fold labels) on scale-invariant relative spectral features (0.5--45\,Hz band-pass, common-average-referenced canonical 19-channel 10--20 relative band powers, $\theta/\alpha$ and $\beta/\alpha$ ratios, and peak alpha frequency; Table~\ref{tab:external}). On PD-TelAviv ($n = 144$: 116 PD, 28 HC), unseen-site local calibration significantly increased out-of-fold PD-versus-HC AUC to 0.744 (95\% participant-bootstrap CI 0.643--0.836; fold-wise AUCs 0.812, 0.594, 0.917, 0.587 and 0.896; fold mean $0.761 \pm 0.160$; accuracy 73.6\%, balanced accuracy 64.7\%), a statistically significant gain of $\Delta\mathrm{AUC} = +0.248$ (95\% CI $+0.070$ to $+0.425$; two-sided paired bootstrap $p = 0.009$) over standalone frozen NHRN-PD (AUC 0.499, 95\% CI 0.368--0.624). By contrast, on FEP-1 ($n = 81$: 50 FEP, 31 HC), single 60-s upload calibration remained at chance (OOF AUC 0.495, 95\% CI 0.364--0.627; accuracy 50.6\%; $p = 0.831$), whereas combining subject-wise unsupervised full-recording clean-epoch averaging across each participant's full $\sim$5-min resting recording (4-s non-overlapping epochs, retaining the cleanest 70\% by 95th-percentile amplitude with zero label access and collapsing all clean epochs within-subject into one participant-level feature vector so no segments ever cross folds) with regional spectral, hemispheric asymmetry, aperiodic $1/f$ slope, spectral entropy and inter-hemispheric/fronto-temporal coherence features yielded a moderate, statistically above-chance improvement under the same strict subject-wise nested five-fold CV: OOF AUC 0.674 (95\% CI 0.551--0.790; $p = 0.002$ versus chance 0.50; fold-wise AUCs 0.657, 0.633, 0.833, 0.683 and 0.533; fold mean $0.668 \pm 0.097$; accuracy 64.2\%, balanced accuracy 64.3\%; paired bootstrap $\Delta\mathrm{AUC} = +0.160$, $p = 0.088$ versus zero-shot ANDI 0.514, 95\% CI 0.383--0.650). While statistically above chance, this moderate discrimination remains below standalone clinical diagnostic thresholds and is reported transparently as a meaningful site-adaptation gain rather than standalone diagnostic validation for first-episode psychosis.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Zero-shot external validation and unseen-site local calibration (target-site adaptation) across all three target disorder domains (PD, AD, SZ, HC and Uncertain; 297 participants unseen during specialist training, 363 uploads).}}
+\label{tab:external}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{2.9cm}cL>{\raggedright\arraybackslash}p{3.6cm}@{}}
+\toprule
+\textbf{External cohort} & \textbf{Evaluation regime} & \textbf{Corrupted recall} & \textbf{Clinical calls / CV detail} & \textbf{Target-vs-HC AUC (95\% CI)} \\ \midrule
+PD-TelAviv (ds007526) & Zero-shot: fixed rules & 90.3\% (28/31) & 2 / 47 / 2 / 4 / 89 & --- \\
+$n = 144$ (116 PD, 28 HC) & Zero-shot: Standard ANDI & 100.0\% (31/31) & 73 / 60 / 0 / 0 / 11 & 0.41 (NHRN: 0.499 [0.368--0.624]) \\
+175 uploads (144+31) & Zero-shot: Harmonised & 100.0\% (31/31) & 65 / 62 / 8 / 0 / 9 & 0.40 \\
+ & \textbf{Local calibration (nested 5-fold CV)} & --- & \textbf{Acc.\ 73.6\%, Bal.\ 64.7\%; folds $0.761 \pm 0.160$} & \textbf{0.744 (0.643--0.836); $p = 0.009$} \\ \midrule
+AD-Tehran (ds003800)$^{\dagger}$ & Zero-shot: fixed rules & 33.3\% (2/6) & 7 / 0 / 2 / 2 / 0 & Underpowered ($n = 11$) \\
+$n = 11$ (MMSE $\le 24$: 7; $\ge 26$: 4) & Zero-shot: Standard ANDI & 100.0\% (6/6) & 8 / 0 / 1 / 0 / 2 (0\% PD/SZ) & 0.29 (NF: 0.357 [0.000--0.910]) \\
+17 uploads (11+6) & Zero-shot: Harmonised & 100.0\% (6/6) & 10 / 0 / 0 / 0 / 1 (0\% PD/SZ) & 0.29 (safeguard test only) \\ \midrule
+FEP-1 (ds003944) & Zero-shot: fixed rules & 64.7\% (11/17) & 1 / 41 / 1 / 0 / 38 & --- \\
+$n = 81$ (50 FEP, 31 HC) & Zero-shot: Standard ANDI & 100.0\% (17/17) & 13 / 68 / 0 / 0 / 0 & 0.514 (0.383--0.650) \\
+98 uploads (81+17) & Zero-shot: Harmonised & 100.0\% (17/17) & 44 / 36 / 0 / 0 / 1 & 0.51 \\
+ & Local calibration (full clean + conn.) & --- & Acc.\ 64.2\%, Bal.\ 64.3\%; folds $0.668 \pm 0.097$ & 0.674 (0.551--0.790); $p = 0.002^{\ddagger}$ \\ \midrule
+FEP-2 (ds003947) & Zero-shot: fixed rules & 50.0\% (6/12) & 1 / 39 / 0 / 2 / 19 & --- \\
+$n = 61$ (31 FEP, 30 HC) & Zero-shot: Standard ANDI & 91.7\% (11/12) & 11 / 50 / 0 / 0 / 0 & 0.50 (SZ: 0.443 [0.295--0.598]) \\
+73 uploads (61+12) & \textbf{Zero-shot: Harmonised} & \textbf{100.0\% (12/12)} & \textbf{15 / 46 / 0 / 0 / 0} & \textbf{0.61} \\ \midrule
+\textbf{External total (4 cohorts)} & \textbf{Zero-shot: Harmonised} & \textbf{100.0\% (66/66)} & \textbf{297 clinical uploads (HC / PD / AD / SZ / Unc.)} & \textbf{Powered 0.40--0.61; PD cal.\ 0.744} \\ \bottomrule
+\end{tabularx}
+\par\vspace{3pt}{\scriptsize\raggedright Zero-shot rows evaluate unchanged specialists and primary arbiter on cohorts never seen during training; FEP-1 and FEP-2 share zero participants. $^{\dagger}$AD-Tehran (\texttt{ds003800}) has no clinical AD/HC group labels (\texttt{Group = n/a}) and only $n = 11$ resting-state participants, yielding an uninformative AUC CI (0.000--0.910); it therefore serves as an unseen 19-channel safeguard and cross-disorder specificity test (100\% corrupted recall, 0\% false PD/SZ calls) rather than a powered AD diagnostic cohort. Local calibration (target-site adaptation) evaluates a regularised spectral arbiter under strict subject-wise nested participant-grouped 5-fold CV (all epochs aggregated within-subject into one feature vector and one out-of-fold prediction per participant; segments never cross folds; inner 3-fold $C$ tuning and scaling exclusively inside outer training folds; deep specialists unchanged). Two-sided paired bootstrap $p$-values (2,000 resamples) compare local calibration against standalone NHRN-PD (PD-TelAviv, $\Delta\mathrm{AUC}=+0.248$). $^{\ddagger}$For FEP-1 (full-recording clean-epoch regional spectral + coherence), $p = 0.002$ versus chance (0.50) and paired bootstrap $p = 0.088$ ($\Delta\mathrm{AUC}=+0.160$) versus zero-shot ANDI (single 60-s clip 0.495, $p=0.831$). NHRN, NHRN-PD; NF, Neuroformer; SZ, SPECTRA-SZ; Unc., Uncertain.\par}
+\end{table}
+
+\subsection{The complete application returns a decision in \texorpdfstring{0.15\,s}{0.15 s} on a single CPU}
+The median (95th percentile) wall-clock latency of the complete local pipeline on one CPU was 0.15 (0.16)\,s for a 60-s 19-channel upload and 2.42 (3.30)\,s for a 60-s 40-channel upload (Table~\ref{tab:latency}). Full recordings took 3.11 (3.45)\,s and 47.53 (63.75)\,s for the same two montages (eight recordings per dataset, two runs each, after warm-up). Loading the three models takes 7.1\,s once at start-up. On 40-channel recordings nearly all of the time is spent in NHRN-PD, which scores overlapping 2-s windows. Calls to Bedrock, Pinecone and SageMaker were not part of this measurement.
+
+\begin{table}[!htbp]
+\centering
+\caption{\textbf{Wall-clock latency of the complete local pipeline on one CPU} (median (95th percentile), seconds).}
+\label{tab:latency}
+\footnotesize
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{@{}Lcc@{}}
+\toprule
+\textbf{Input} & \textbf{19-channel montage} & \textbf{40-channel montage} \\ \midrule
+60-s upload & 0.15 (0.16) & 2.42 (3.30) \\
+Full recording & 3.11 (3.45) & 47.53 (63.75) \\
+One-off model loading at start-up & \multicolumn{2}{c}{7.1} \\ \bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+% ============================================================================
+% DISCUSSION
+% ============================================================================
+\section{Discussion}
+We have described and evaluated ANDI, an agentic online application that turns three disorder-specific EEG classifiers into a single, safeguarded decision-support service. The main finding is that the orchestration layer, rather than any individual specialist, is what makes the combination usable: a quality gate and signal-quality measures remove the confident-but-wrong answers that specialists give on corrupted input; montage-aware execution prevents specialists from running on padded data; and a learned arbiter turns conflicting specialist outputs into one calibrated decision that outperforms both a monolithic classifier (by nine percentage points) and fixed-threshold arbitration (by 32.5 percentage points).
+
+Table~\ref{tab:literature} sets ANDI beside published participant-independent results on the same public cohorts. This comparison is strictly indicative: whereas the published benchmarks and our monolithic spectral baseline are fully participant-independent, ANDI's frozen specialists were originally trained on these same primary cohorts (and Neuroformer's released checkpoint used a window-level split), so ANDI's primary-cohort figures (for example, 100\% on AD-EC and 77.4--80.6\% on PD-UCSD) represent an optimistic upper bound on orchestration performance rather than independent external validation of the specialists. On the UNM and Iowa PD cohorts, ANDI's five-class accuracy (71\% and 66\%) remained below LEAPD (85\%), a binary method built for PD alone. The comparison nevertheless illustrates how strongly validation leakage can inflate reported accuracy: on the UCSD and Iowa data, one study reached more than 96\% and 99\% with subject-dependent splits but 68\% and 57\% when no participant was shared between training and test\cite{bera2025pd}. Prospective hospital validation and fully external multi-disorder cohorts are therefore essential before clinical deployment.
+
+The remaining errors are informative. All 80 healthy-control--PD confusions occurred inside the three PD cohorts, where NHRN-PD alone achieves a participant-level AUC of only 0.72--0.87, and controls from the AD and SZ cohorts were never called PD. This pattern reflects a confound inherent in public single-disorder datasets: montage and diagnosis are coupled, because all high-density primary recordings come from PD studies. The confound explains why PD-cohort control specificity was 33--69\% in the standard configuration, and why spherical-spline channel harmonisation---which removes montage as a cue---raised it to as much as 88\% while cutting zero-shot false PD calls on both external FEP cohorts (68 to 36 on FEP-1; 50 to 46 on FEP-2). Crucially, evaluating all four independent external cohorts (297 unseen participants across PD, AD and first-episode psychosis) separated two distinct behaviours: operational safeguards transferred out of the box (100\% corrupted-upload detection [66/66] and 0\% false cross-disorder calls on PD-TelAviv and AD-Tehran under standard ANDI), whereas uncalibrated cross-site diagnostic discrimination fell to near chance (zero-shot AUCs 0.29--0.61; frozen specialists 0.357--0.499). Testing unseen-site local calibration (target-site adaptation) under strict nested participant-grouped five-fold cross-validation then showed that fitting only a lightweight regularised spectral arbiter on the target hospital---without retraining any deep specialist network---significantly restored PD-versus-HC discrimination on PD-TelAviv (OOF AUC 0.744, 95\% CI 0.643--0.836; $p = 0.009$ versus standalone NHRN-PD), whereas on first-episode psychosis (FEP-1), single 60-s calibration remained at chance (0.495) and combining full-recording unsupervised clean-epoch regional spectral and functional-connectivity features yielded a moderate, statistically above-chance gain (OOF AUC 0.674, 95\% CI 0.551--0.790; $p = 0.002$ versus chance; paired $p = 0.088$ versus zero-shot; balanced accuracy 64.3\%). Together, these results show that a shared-montage hospital archive paired with lightweight local site calibration is a realistic, computationally inexpensive pathway for PD pre-screening, while demonstrating that resting-state spectral and connectivity adaptation captures significant above-chance signal in first-episode psychosis yet still requires larger multi-site cohorts for clinical-grade screening.
+
+The clinical analyses support the view that ANDI captures disease-related physiology rather than demographic or site artefacts. The AD probability tracked cognitive decline measured by MMSE ($\rho = -0.82$), a variable the system never saw. PD detection was independent of UPDRS and MoCA, and missed patients were no milder than detected ones; this suggests that sensitivity should not degrade for early-stage disease, although prospective confirmation is required. Aggregate differences in accuracy by sex and age were explained by cohort composition, with near-identical accuracy for women and men inside the PD cohorts (68.3\% versus 67.6\%).
+
+ANDI was designed as a hospital application, and this study is the first of two stages towards deployment: the complete application was benchmarked unchanged across ten public cohorts totalling 743 participants (446 primary and 297 unseen external across PD, AD and psychosis) before it touches patient care. In the second stage, ANDI will run in real time in a hospital EEG laboratory. The technologist uploads each routine recording with its referral note, ANDI returns within seconds a quality verdict and a five-class suggestion, and the neurologist reads the EEG and decides; a rejected or Uncertain upload is returned for re-recording or full review. ANDI needs no graphics processor (0.15--2.42\,s per upload on one CPU), accepts clinical EDF/BDF exports of any montage, and in local mode keeps all data inside the hospital network. From its present maturity (technology readiness level 4), the hospital stage will proceed under institutional review board approval: retrospective validation and target-site arbiter calibration on the hospital's shared-montage EEG archive (mirroring our PD-TelAviv local calibration protocol); a silent real-time deployment monitored for drift; and a reader study of neurologists' accuracy and reporting time. ANDI would then be regulated as software as a medical device (for example by the US FDA, under the EU MDR or by the Taiwan FDA) and handled under data-protection law (for example HIPAA, the GDPR and Taiwan's Personal Data Protection Act).
+
+This study has important limitations. First, and most importantly, although the learned arbiter was evaluated under strict leave-one-participant-out validation, the three frozen specialist checkpoints had seen the participants of the six primary cohorts during their original training (and Neuroformer's released checkpoint was trained using a window-level split). Consequently, primary-cohort diagnostic accuracy (85.4\% standard; 86.2\% harmonised) is an optimistic upper bound that evaluates the orchestration, quality-gating and arbitration layers rather than providing fully participant-independent validation of the underlying specialists. Across the four unseen external cohorts (297 participants), safeguards transferred completely (100\% corrupted-upload recognition [66/66]), whereas uncalibrated zero-shot diagnostic transfer remained near chance (AUCs 0.29--0.61). While unseen-site local calibration significantly improved PD-TelAviv discrimination (AUC 0.744, $p = 0.009$), that regime uses labelled target-site participants to fit the local arbiter (target-site adaptation rather than zero-shot validation), and on FEP-1 full-recording clean-epoch spectral-plus-connectivity calibration reached a moderate above-chance AUC of 0.674 (95\% CI 0.551--0.790; $p = 0.002$ versus chance, $p = 0.088$ versus zero-shot; single 60-s clip 0.495); AD-Tehran ($n = 11$) was also too small for nested calibration. End-to-end participant-grouped retraining of the underlying specialists---or multi-site prospective hospital validation---therefore remains necessary before clinical use. Second, public cohorts couple montage and diagnosis, which limits what can be concluded about specificity in the PD cohorts until a shared-montage hospital cohort is available. Third, routing and reports were evaluated in rule-based, template mode; routing accuracy, retrieval precision and clinician agreement with the reports require referral notes labelled by clinicians blinded to model output. Fourth, corrupted uploads were synthesised from clean recordings and do not cover blinks, electrode pops or the full range of clinical artefacts. Fifth, FTD is not one of the five classes, so participants with FTD were excluded and the behaviour of ANDI on FTD is untested. Finally, cloud latency under load remains to be measured. ANDI is a research prototype and not a cleared medical device; its outputs support, and must never replace, clinician judgement.
+
+% ============================================================================
+% METHODS
+% ============================================================================
+\section{Methods}
+
+\subsection{Application overview}
+ANDI is implemented as a FastAPI back end with a Next.js online dashboard. A diagnosis request contains an EEG file and an optional referral note $q$ and passes through ingestion, telemetry, routing and inference (Fig.~\ref{fig:architecture}). All results reported here come from the local, heuristic-only configuration, in which the three specialists run in-process, the language-model branch and the vector index are not used, and reports are rendered from a fixed template.
+
+\subsection{Ingestion, telemetry and quality gate}
+Accepted formats are CSV, TXT, NPY, EDF and BDF. EDF and BDF files are read with MNE-Python\cite{mne}; only EEG channels are kept, signals are converted to $\mu$V, and the sampling rate $f_s$ and channel labels are taken from the header. For CSV files the sampling rate is derived from a time column and channel labels from the column headers; otherwise $f_s$ is user-supplied (default 250\,Hz). The telemetry vector $\mathbf{t} = [D, \sigma, \hat{n}, H_{\mathrm{spec}}, C_{\mathrm{active}}]^\top$ holds the duration $D$, the overall standard deviation $\sigma$ ($\mu$V), a high-frequency noise proxy $\hat{n} = \frac{1}{T-1}\sum_{t}\lVert X_{t+1}-X_t\rVert_1$, the normalised spectral entropy $H_{\mathrm{spec}}$ and the channel count $C_{\mathrm{active}}$. The spectral entropy over 0.5--50\,Hz, averaged over channels, is
+\begin{equation}
+H_{\mathrm{spec}} = -\frac{\sum_{f=1}^{F} P(f) \log_2 P(f)}{\log_2 F} \in [0, 1].
+\end{equation}
+The quality gate is
+\begin{equation}
+\Phi(\mathbf{t}) = \mathbb{I}(\sigma > 0.01\,\mu\mathrm{V}) \cdot \mathbb{I}(H_{\mathrm{spec}} \ge 0.22).
+\end{equation}
+A recording with $\Phi(\mathbf{t}) = 0$ reaches no classifier and is returned as ``Uncertain (Rejected)''.
+
+\subsection{Master orchestration agent}
+The agent observes the state $\mathbf{s}_t = (\mathbf{t}, \mathbf{e}_q, \mathcal{G}, \alpha_{\mathrm{ambig}})$: the telemetry, the referral embedding $\mathbf{e}_q \in \mathbb{R}^{1536}$ (Amazon Titan text embeddings\cite{titan}), retrieved guideline passages $\mathcal{G}$ and an ambiguity index. It outputs a target $m^* \in \mathcal{M} \cup \{\emptyset_{\mathrm{unroutable}}\}$, with $\mathcal{M} = \{\mathcal{M}_{\mathrm{HC}}, \mathcal{M}_{\mathrm{PD}}, \mathcal{M}_{\mathrm{AD}}, \mathcal{M}_{\mathrm{SZ}}\}$, a confidence $\tau_{\mathrm{route}} \in [0,1]$ and a review flag $\gamma_{\mathrm{guard}} \in \{0,1\}$.
+
+\textbf{Ambiguity index.} With $c_m$ the number of whole-word terms of the vocabulary of target $m$ found in $q$ and $\rho_m = c_m / \sum_{m'} c_{m'}$,
+\begin{equation}
+\alpha_{\mathrm{ambig}} = -\frac{\sum_{m} \rho_m \log \rho_m}{\log |\mathcal{M}|},
+\end{equation}
+so that a note naming one target gives 0, terms spread over two targets give 0.5 and a note with no terms gives 1.
+
+\textbf{Guidelines.} The retrieval corpus holds four short passages written for this system (summaries, not verbatim text). Three pair the clinical features of published diagnostic guidance with reported EEG correlates: the American Academy of Neurology practice parameter for PD\cite{aan,hammond2007pathological}, the National Institute on Aging--Alzheimer's Association criteria for AD\cite{mckhann2011nia,klepl2022tnsre} and DSM-5-TR for SZ\cite{dsm5tr,spencer2003gamma}; the fourth describes normal adult rhythms. Passages are ranked by $\cos(\mathbf{e}_q, \mathbf{e}_g)$ over a vector index (top five) or, when the index is unavailable, by lexical similarity.
+
+\textbf{Policy.} A rule-based branch scores each target by
+\begin{equation}
+U(m \mid \mathbf{s}_t) = \sum_{j=1}^4 w_j R_j(m, \mathbf{s}_t), \qquad \mathbf{w} = [0.25, 0.25, 0.30, 0.20],
+\end{equation}
+where $R_1$ rewards a supported format (1.0 for EDF, BDF, CSV and NPY; 0.8 for TXT), $R_2 = \min(1, C_{\mathrm{active}}/C^{(m)}_{\mathrm{target}})$ with $C^{(m)}_{\mathrm{target}} = 19, 22, 19, 19$ for HC, PD, AD and SZ, $R_3$ is the referral--vocabulary match (embedding cosine, or 1.0, 0.9 and 0 for two or more, one and zero whole-word matches), and $R_4 = \min(1, 0.6 H_{\mathrm{spec}} + 0.4\, C_{\mathrm{active}}/64)$. The branch returns $\arg\max_m U$, or abstains when $\max_m U < 0.50$. An optional LLM branch (Claude 3.5 Sonnet on Amazon Bedrock) proposes a target from the telemetry, the note and $\mathcal{G}$. The two branches are weighted by $\lambda = 1/(1 + e^{7(\alpha_{\mathrm{ambig}} - 0.5)})$, so that the LLM dominates clear notes and the rules dominate ambiguous ones; a decision with $\tau_{\mathrm{route}} < 0.50$ abstains with $\gamma_{\mathrm{guard}} = 1$. Without Bedrock, ANDI runs rule-based only ($\lambda = 0$), as in all results reported here.
+
+\subsection{Specialist classifiers and pre-trained model packaging (\texttt{.h5}/\texttt{.pt} for SageMaker and local execution)}
+Three pre-trained specialist networks developed by our group serve as specialist endpoints, with their released weights loaded unchanged\cite{NHRN,lalawat2023neuroformer,aszed2024}. NHRN-PD (published in \emph{npj Digit.\ Med.}, 2026; PyTorch \texttt{.pt} checkpoint) returns $P(\mathrm{PD})$ from $40 \times 1024$ samples at 512\,Hz (1--45\,Hz band-pass, common average reference, 2-s windows with 50\% overlap). Neuroformer (published in \emph{IEEE JBHI}, 2025; TensorFlow/Keras \texttt{.h5} checkpoint) returns $P(\mathrm{AD})$, $P(\mathrm{CN})$ and $P(\mathrm{FTD})$ from $19 \times 2500$ samples at 500\,Hz (5-s segments, z-score normalisation). SPECTRA-SZ (manuscript under review; PyTorch \texttt{.pt} checkpoint trained on ASZED-153\cite{aszed2024}) returns $P(\mathrm{SZ})$ from sequences of $19 \times 1024$ samples at 200\,Hz (5.12-s windows, z-score normalisation).
+
+\textbf{Packaging pre-trained \texttt{.h5} and \texttt{.pt} weights for Amazon SageMaker.} To let reviewers and hospital engineers reproduce either cloud or on-premise deployment directly from our released checkpoints, each specialist is packaged without retraining: (i) for Neuroformer, the released Keras \texttt{.h5} weights file is bundled alongside a lightweight \texttt{inference.py} handler (implementing \texttt{model\_fn}, \texttt{input\_fn}, \texttt{predict\_fn} and \texttt{output\_fn}) into a standard \texttt{model.tar.gz} archive uploaded to Amazon S3 and served via an Amazon SageMaker TensorFlow Serving real-time endpoint; (ii) for NHRN-PD and SPECTRA-SZ, the released PyTorch \texttt{.pt} checkpoints are similarly archived into \texttt{model.tar.gz} bundles for SageMaker PyTorch endpoints; and (iii) in local hospital mode (used for all quantitative results reported here), the identical \texttt{.h5} and \texttt{.pt} checkpoints are loaded directly in-process by the FastAPI back end on a single CPU so that zero patient data leave the hospital intranet.
+
+Each recording is matched by electrode label (normalising legacy 10--20 labels such as T3/T4/T5/T6 to T7/T8/P7/P8) strictly to the canonical channels on which each specialist was trained, and resampled/filtered to that specialist's native frequency specification (512\,Hz with 1--45\,Hz band-pass for NHRN-PD; 500\,Hz for Neuroformer; 200\,Hz for SPECTRA-SZ). Any remaining or extra channels present in the uploaded file that do not belong to a specialist's trained montage are strictly deactivated (excluded and not passed to the network). A specialist runs only if most of its trained montage is present (24 of the 32 canonical channels of NHRN-PD; 15 of 19 for Neuroformer and SPECTRA-SZ); otherwise it is reported as \emph{not applicable}. NHRN-PD additionally receives its eight-channel auxiliary block (EXG1--8 when present, otherwise regional averages, as in its training); the independent-component artefact correction of its training is not applied. Window outputs are averaged per recording.
+
+\subsection{Conflict score, report and five-class decision}
+All applicable specialists run on every accepted recording; the routed one provides the primary output. The Virtual CMO combines the disease probabilities $p_m$ of the models that ran into
+\begin{equation}
+\delta_{\mathrm{conflict}} = 1 - \frac{\max_{m} p_m}{\sum_{m} p_m + \epsilon},
+\end{equation}
+and requests clinician review ($\gamma_{\mathrm{guard}} = 1$) if $\delta_{\mathrm{conflict}} > 0.40$ or $H_{\mathrm{spec}} < 0.22$. The report is rendered from a structured record of the referral, the routing decision, the model outputs, $\delta_{\mathrm{conflict}}$ and $\mathcal{G}$, by a fixed template or, with Bedrock, by an LLM prompted to state only facts in that record and to state that the output is not a diagnosis.
+
+The CMO returns one of five decisions: healthy control (HC), PD, AD, SZ or Uncertain. A gate rejection always gives Uncertain. The remaining decision is made by a learned arbiter; a fixed-threshold rule (the specialist with the highest disease probability $\ge 0.5$ wins unless $\delta_{\mathrm{conflict}} > 0.40$, otherwise HC) serves as the fallback when no arbiter is installed and as an ablation. The inputs of the arbiter are the disease probabilities of the specialists (NHRN-PD $P(\mathrm{PD})$; Neuroformer $P(\mathrm{AD})$, $P(\mathrm{CN})$ and $P(\mathrm{FTD})$; SPECTRA-SZ $P(\mathrm{SZ})$), their applicability flags, the telemetry vector, and six signal-quality measures computed from the upload: the median 48--52\,Hz and 58--62\,Hz power shares, the share of power above 30\,Hz, the fraction of flat channels, the fraction of clipped samples and the spread of channel standard deviations. The arbiter is a gradient-boosting classifier (depth 3, learning rate 0.05, 300 iterations, balanced class weights). Its maximum class probability serves as confidence; below a threshold, the agent may answer Uncertain. The arbiter shipped with ANDI is refitted on all primary uploads; every performance figure in this paper comes from held-out participants, not from that final fit.
+
+\subsection{Spherical-spline channel harmonisation}
+To decouple diagnostic inference from recording montage across arbitrary clinical EEG caps and heterogeneous specialist architectures, the harmonised configuration projects the recorded scalp electrodes of each upload onto a standard three-dimensional spherical head model and aligns the signal to each specialist's exact trained canonical electrode set. Any canonical trained leads absent from an upload (such as missing 10--10 leads on a 19-channel recording or missing 10--20 leads on a sparse clinical montage) are reconstructed by spherical-spline interpolation from the available scalp channels, whereas all remaining or extra channels outside a specialist's trained montage remain strictly deactivated (excluded and never passed into the network). Every specialist therefore executes on its exact trained channel layout for every upload regardless of native cap density, and channel count, applicability flags and 50/60\,Hz mains-frequency features are omitted from the arbiter inputs so that montage and recording site cannot serve as shortcuts.
+
+\subsection{Cohorts, uploads and corrupted inputs}
+The primary population comprises six public cohorts: AD-EC\cite{miltiadous2023ad} and AD-EO\cite{ntetska2025eo} (eyes-closed and eyes-open rest in the same participants), PD-UCSD\cite{rockhill2020pd}, PD-Iowa\cite{singh2023iowa}, PD-UNM\cite{cavanagh2021unm} and ASZED-153\cite{aszed2024} (446 participants, 666 uploads). Four independent external cohorts spanning all three target disorder domains were held out entirely from specialist and primary-arbiter training: PD-TelAviv (OpenNeuro ds007526\cite{katzir2025pd}; $n = 144$, 116 PD / 28 HC), AD-Tehran (OpenNeuro ds003800\cite{lahijanian2022ad}; $n = 11$, 7 MMSE $\le 24$ / 4 MMSE $\ge 26$), FEP-1 (OpenNeuro ds003944\cite{salisbury2022fep}; $n = 81$, 50 FEP / 31 HC) and FEP-2 (OpenNeuro ds003947\cite{salisbury2022fep2}; $n = 61$, 31 FEP / 30 HC, sharing zero participants with FEP-1)---totalling 297 unseen participants and 363 external uploads (Table~\ref{tab:cohorts}). Each recording was cut to one 60-s upload and processed at its native channel count. To create the Uncertain class, a random 20\% of uploads were additionally submitted in corrupted form, with the corruption chosen from flatline, 50\,Hz or 60\,Hz line noise at five times the EEG standard deviation, disconnection of half of the channels, broadband muscle noise, or amplitude saturation. Participants with FTD in the AD cohorts were not used, because FTD is not one of the five classes of ANDI; the FTD probability of Neuroformer serves only as an input to the arbiter.
+
+\subsection{Validation design}
+Every upload passes through the full pipeline of Fig.~\ref{fig:architecture} with the released specialist weights unchanged; no deep specialist is retrained. On the six primary cohorts, the arbiter is evaluated by leave-one-participant-out (LOPO) validation: for each participant, the arbiter is trained on all other participants and tested on all uploads of that person (eyes closed and open, ON and OFF medication, clean and corrupted). Because the frozen specialist checkpoints were originally trained on these six primary cohorts (Table~\ref{tab:cohorts}), this protocol provides participant-independent validation of the \emph{arbiter and orchestration layer} rather than end-to-end participant-independent validation of the specialists themselves; by contrast, the four external cohorts (PD-TelAviv, AD-Tehran, FEP-1 and FEP-2) were completely unseen during both specialist and primary-arbiter training. Gradient boosting with the settings above was the model family chosen most often (three of five folds) by the inner loops of a participant-grouped, nested five-fold cross-validation, which is reported as well, together with ten repeated five-fold partitions. As a monolithic baseline, one gradient-boosting classifier with the same settings and validation was trained directly on 216 spectral features of each upload (log relative and absolute power in five bands at 18 standard 10--20 sites, and $\theta/\alpha$ and $\beta/\alpha$ ratios; Pz is excluded because one cohort lacks it), without and with the telemetry and signal-quality inputs of the arbiter. All primary confusion-matrix counts sum to the 666 primary uploads.
+
+To evaluate \emph{unseen-site local calibration (target-site adaptation)} on external cohorts with sufficient sample size (PD-TelAviv and FEP-1) without retraining any deep specialist network, we fitted a lightweight L2-regularised logistic arbiter over scale-invariant, common-average-referenced 0.5--45\,Hz canonical 19-channel 10--20 relative spectral features (relative $\delta$, $\theta$, $\alpha$, $\beta$ and $\gamma$ band powers, $\theta/\alpha$ and $\beta/\alpha$ ratios, and peak alpha frequency) under strict nested participant-grouped five-fold cross-validation (\texttt{StratifiedGroupKFold} grouped by participant ID). Participants and any repeated recordings never cross folds; z-score feature scaling, inner three-fold hyperparameter selection over $C \in \{0.01, 0.05, 0.1, 0.5, 1.0\}$ and arbiter fitting are performed exclusively inside each outer training fold without accessing test-fold labels. Because labelled target-site participants are used to fit this local arbiter, this regime is distinguished throughout from zero-shot external validation. On FEP-1 (where full $\sim$5-min recordings are available), we also evaluated subject-wise unsupervised full-recording clean-epoch regional spectral and functional-connectivity features: downsampling to 250\,Hz, splitting each full recording into non-overlapping 4-s epochs, retaining the cleanest 70\% by 95th-percentile absolute amplitude (strictly blind to labels), collapsing all clean epochs of each participant within-subject into one participant-level feature vector prior to splitting (guaranteeing zero segment-level leakage across folds) comprising regional band powers, hemispheric power asymmetries, aperiodic $1/f$ slope (2--40\,Hz), spectral entropy, peak alpha frequency and band-specific inter-hemispheric and fronto-temporal coherence across canonical 10--20 leads inside the identical subject-wise nested five-fold pipeline.
+
+\subsection{Statistical analysis}
+Uncertainty is given as 95\% participant-cluster bootstrap confidence intervals (2,000 resamples), so that uploads of one person are never treated as independent; all external zero-shot and local-calibration AUCs are reported with 2,000-resample participant-bootstrap 95\% confidence intervals alongside fold-wise AUCs and fold means $\pm$ standard deviations. Paired discrete systems on the primary cohort are compared with the exact McNemar test on discordant uploads, and paired external ROC AUCs (local calibration versus standalone frozen specialist or zero-shot ANDI) are compared with two-sided paired participant-bootstrap tests (2,000 resamples). Calibration is summarised by the expected calibration error of the top label. Participant-level AUC for a cohort uses $P(\mathrm{disease})/(P(\mathrm{disease})+P(\mathrm{HC}))$. Associations with clinical scales (MMSE, UPDRS, MoCA) use Spearman rank correlation, and comparisons of severity between detected and missed patients use rank-based two-sample tests. Subgroup analyses by sex and age use accuracy within strata.
+
+\subsection{Latency measurement}
+Latency was measured as wall-clock time of the complete local pipeline (ingestion, telemetry, routing, all applicable specialists, arbiter and report) on one CPU without a graphics processor, for 60-s uploads and for full recordings, with eight recordings per dataset and two runs each after warm-up. One-off model loading was measured separately. Calls to Bedrock, Pinecone and SageMaker were not part of this measurement.
+
+\subsection{Ethics}
+All EEG data analysed here are publicly available and de-identified. The original studies obtained ethical approval and informed consent from their participants, and no new data were collected for this work. ANDI is a research prototype and not a cleared medical device.
+
+% ============================================================================
+% STATEMENTS
+% ============================================================================
+\section*{Data availability}
+The EEG cohorts analysed in this study are public: AD-EC (OpenNeuro ds004504), AD-EO (OpenNeuro ds006036), PD-UCSD (OpenNeuro ds002778), PD-Iowa (OpenNeuro ds004584), PD-UNM (OpenNeuro ds003490), ASZED-153 (Zenodo, doi:10.5281/zenodo.14178398), PD-TelAviv (OpenNeuro ds007526), AD-Tehran (OpenNeuro ds003800), FEP-1 (OpenNeuro ds003944) and FEP-2 (OpenNeuro ds003947) (Table~\ref{tab:cohorts}). Per-upload results and all numerical values underlying the figures and tables are provided with the released analysis scripts.
+
+\section*{Code availability}
+The ANDI application (back end, online dashboard, released specialist weights and trained arbiter), five example recordings (Fig.~\ref{fig:dashboard}) and all analysis scripts and result files are available at \url{https://github.com/rajveer111-maker/Disese_finder_agentic} (release v1.1-paper).
+
+\section*{Acknowledgements}
+This research is partially supported by the Yushan Fellow Program of the Ministry of Education (MOE), Taiwan.
+
+\section*{Author contributions}
+R.S.L.\ conceived ANDI, developed the application and the specialist integration, designed and ran the evaluation and wrote the manuscript. E.C.K.\ contributed to the study design and the signal-processing methodology. A.C.-C.Y.\ supervised the clinical neurology framing and the translational pathway. All authors reviewed and approved the manuscript.
+
+\section*{Competing interests}
+The authors declare no competing interests.
+
+\section*{Additional information}
+\textbf{Supplementary information} (Supplementary Tables~1--4) is provided as a separate file accompanying this manuscript. \textbf{Correspondence} and requests for materials should be addressed to R.S.L.
+
+% ============================================================================
+% REFERENCES
+% ============================================================================
+\begin{thebibliography}{40}
+\small
+\setlength{\itemsep}{1pt}
+\setlength{\parskip}{1pt}
+\onehalfspacing
+
+\bibitem{who}
+World Health Organization. \emph{Intersectoral Global Action Plan on Epilepsy and Other Neurological Disorders 2022--2031} (WHO, 2023).
+
+\bibitem{hammond2007pathological}
+Hammond, C., Bergman, H. \& Brown, P. Pathological synchronization in Parkinson's disease: networks, models and treatments. \emph{Trends Neurosci.} \textbf{30}, 357--364 (2007).
+
+\bibitem{klepl2022tnsre}
+Klepl, D., He, F., Wu, M., Blackburn, D. J. \& Sarrigiannis, P. EEG-based graph neural network classification of Alzheimer's disease: an empirical evaluation of functional connectivity methods. \emph{IEEE Trans. Neural Syst. Rehabil. Eng.} \textbf{30}, 2651--2660 (2022).
+
+\bibitem{lalawat2023neuroformer}
+Lalawat, R. S., Kushwaha, N., Bajaj, V. \& Padhy, P. K. NeuroFormer: a deep learning framework for Alzheimer's detection using EEG signals. \emph{IEEE J. Biomed. Health Inform.} (2025).
+
+\bibitem{spencer2003gamma}
+Spencer, K. M. et al. Abnormal neural synchrony in schizophrenia. \emph{J. Neurosci.} \textbf{23}, 7407--7411 (2003).
+
+\bibitem{craik2019deep}
+Craik, A., He, Y. \& Contreras-Vidal, J. L. Deep learning for electroencephalogram (EEG) classification tasks: a review. \emph{J. Neural Eng.} \textbf{16}, 031001 (2019).
+
+\bibitem{roy2019chrononet}
+Roy, S., Kiral-Kornek, I. \& Harrer, S. ChronoNet: a deep recurrent neural network for abnormal EEG identification. In \emph{Artificial Intelligence in Medicine (AIME 2019)}, Lecture Notes in Computer Science vol. 11526 (Springer, 2019).
+
+\bibitem{song2023conformer}
+Song, Y., Zheng, Q., Liu, B. \& Gao, X. EEG Conformer: convolutional transformer for EEG decoding and visualization. \emph{IEEE Trans. Neural Syst. Rehabil. Eng.} \textbf{31}, 710--719 (2023).
+
+\bibitem{siuly2020sz}
+Siuly, S., Khare, S. K., Bajaj, V., Wang, H. \& Zhang, Y. A computerized method for automatic detection of schizophrenia using EEG signals. \emph{IEEE Trans. Neural Syst. Rehabil. Eng.} \textbf{28}, 2390--2400 (2020).
+
+\bibitem{chu2023jbhi}
+Chu, C. et al. An enhanced EEG microstate recognition framework based on deep neural networks: an application to Parkinson's disease. \emph{IEEE J. Biomed. Health Inform.} \textbf{27}, 1307--1318 (2023).
+
+\bibitem{chang2023jbhi}
+Chang, H., Liu, B., Zong, Y., Lu, C. \& Wang, X. EEG-based Parkinson's disease recognition via attention-based sparse graph convolutional neural network. \emph{IEEE J. Biomed. Health Inform.} \textbf{27}, 5216--5224 (2023).
+
+\bibitem{singhal2023medpalm}
+Singhal, K. et al. Large language models encode clinical knowledge. \emph{Nature} \textbf{620}, 172--180 (2023).
+
+\bibitem{nori2023gpt4med}
+Nori, H. et al. Can generalist foundation models outcompete special-purpose tuning? Case study in medicine. Preprint at \url{https://arxiv.org/abs/2311.16452} (2023).
+
+\bibitem{mshealthcare}
+Yildirim, N. et al. Multimodal healthcare AI: identifying and designing clinically relevant vision-language applications for radiology. In \emph{Proc. CHI Conference on Human Factors in Computing Systems}, Art. 444 (ACM, 2024).
+
+\bibitem{rajpurkar2022ai}
+Rajpurkar, P., Chen, E., Banerjee, O. \& Topol, E. J. AI in health and medicine. \emph{Nat. Med.} \textbf{28}, 31--38 (2022).
+
+\bibitem{xiong2024benchmarking}
+Xiong, G., Jin, Q., Lu, Z. \& Zhang, A. Benchmarking retrieval-augmented generation for medicine. In \emph{Findings of the Association for Computational Linguistics: ACL 2024}, 6233--6251 (2024).
+
+\bibitem{topol2019highperf}
+Topol, E. J. High-performance medicine: the convergence of human and artificial intelligence. \emph{Nat. Med.} \textbf{25}, 44--56 (2019).
+
+\bibitem{esteva2019guide}
+Esteva, A. et al. A guide to deep learning in healthcare. \emph{Nat. Med.} \textbf{25}, 24--29 (2019).
+
+\bibitem{cardoso2022monai}
+Cardoso, M. J. et al. MONAI: an open-source framework for deep learning in healthcare. Preprint at \url{https://arxiv.org/abs/2211.02701} (2022).
+
+\bibitem{lewis2020rag}
+Lewis, P. et al. Retrieval-augmented generation for knowledge-intensive NLP tasks. In \emph{Advances in Neural Information Processing Systems} vol. 33, 9459--9474 (2020).
+
+\bibitem{NHRN}
+Lalawat, R. S., Kushwaha, N. \& Yang, A. C.-C. NHRN: a neuromorphic hierarchical resonance network for EEG-based Parkinson's disease classification. \emph{npj Digit. Med.} \url{https://doi.org/10.1038/s41746-026-03523-3} (2026).
+
+\bibitem{aszed2024}
+Mosaku, K. S. et al. ASZED: the African Schizophrenia EEG Dataset. \emph{Zenodo} \url{https://doi.org/10.5281/zenodo.14178398} (2024).
+
+\bibitem{mne}
+Gramfort, A. et al. MEG and EEG data analysis with MNE-Python. \emph{Front. Neurosci.} \textbf{7}, 267 (2013).
+
+\bibitem{titan}
+Amazon Web Services. Amazon Titan Text Embeddings models. \emph{Amazon Bedrock User Guide} \url{https://docs.aws.amazon.com/bedrock/latest/userguide/titan-embedding-models.html}.
+
+\bibitem{aan}
+Suchowersky, O. et al. Practice parameter: diagnosis and prognosis of new onset Parkinson disease (an evidence-based review). \emph{Neurology} \textbf{66}, 968--975 (2006).
+
+\bibitem{mckhann2011nia}
+McKhann, G. M. et al. The diagnosis of dementia due to Alzheimer's disease: recommendations from the National Institute on Aging--Alzheimer's Association workgroups on diagnostic guidelines for Alzheimer's disease. \emph{Alzheimers Dement.} \textbf{7}, 263--269 (2011).
+
+\bibitem{dsm5tr}
+American Psychiatric Association. \emph{Diagnostic and Statistical Manual of Mental Disorders} 5th edn, text rev. (American Psychiatric Association Publishing, 2022).
+
+\bibitem{miltiadous2023ad}
+Miltiadous, A. et al. A dataset of scalp EEG recordings of Alzheimer's disease, frontotemporal dementia and healthy subjects from routine EEG. \emph{Data} \textbf{8}, 95 (2023).
+
+\bibitem{ntetska2025eo}
+Ntetska, A. et al. A complementary dataset of open-eyes EEG recordings in a photo-stimulation setting from Alzheimer's disease, frontotemporal dementia and healthy subjects. \emph{Data} \textbf{10}, 64 (2025).
+
+\bibitem{rockhill2020pd}
+Rockhill, A. P., Jackson, N., George, J., Aron, A. \& Swann, N. C. UC San Diego resting state EEG data from patients with Parkinson's disease. \emph{OpenNeuro} ds002778 \url{https://doi.org/10.18112/openneuro.ds002778} (2020).
+
+\bibitem{singh2023iowa}
+Singh, A., Cole, R., Espinoza, A., Cavanagh, J. \& Narayanan, N. Rest eyes open. \emph{OpenNeuro} ds004584 v1.0.0 \url{https://doi.org/10.18112/openneuro.ds004584.v1.0.0} (2023).
+
+\bibitem{cavanagh2021unm}
+Cavanagh, J. F. EEG: 3-stim auditory oddball and rest in Parkinson's. \emph{OpenNeuro} ds003490 v1.1.0 \url{https://doi.org/10.18112/openneuro.ds003490.v1.1.0} (2021).
+
+\bibitem{salisbury2022fep}
+Salisbury, D., Seebold, D. \& Coffman, B. EEG: first episode psychosis vs. control resting task 1. \emph{OpenNeuro} ds003944 v1.0.1 \url{https://doi.org/10.18112/openneuro.ds003944.v1.0.1} (2022).
+
+\bibitem{salisbury2022fep2}
+Salisbury, D., Seebold, D. \& Coffman, B. EEG: first episode psychosis vs. control resting task 2. \emph{OpenNeuro} ds003947 \url{https://openneuro.org/datasets/ds003947} (2022).
+
+\bibitem{katzir2025pd}
+Katzir, Z., Vered, D. \& Maidan, I. PD-EEG: resting-state and walking EEG in Parkinson's disease. \emph{OpenNeuro} ds007526 \url{https://openneuro.org/datasets/ds007526} (2025).
+
+\bibitem{lahijanian2022ad}
+Lahijanian, M., Sedghizadeh, M. J., Aghajan, H. \& Vahabi, Z. Auditory gamma entrainment EEG dataset. \emph{OpenNeuro} ds003800 \url{https://openneuro.org/datasets/ds003800} (2022).
+
+\bibitem{bera2025pd}
+Bera, S., Geem, Z. W., Cho, Y.-I. \& Singh, P. K. A comparative study of machine learning and deep learning models for automatic Parkinson's disease detection from electroencephalogram signals. \emph{Diagnostics} \textbf{15}, 773 (2025).
+
+\bibitem{anjum2020leapd}
+Anjum, M. F. et al. Linear predictive coding distinguishes spectral EEG features of Parkinson's disease. \emph{Parkinsonism Relat. Disord.} \textbf{79}, 79--85 (2020).
+
+\end{thebibliography}
+
+% ============================================================================
+% FIGURE LEGENDS (NATURE PORTFOLIO / COMMUNICATIONS MEDICINE FORMAT)
+% ============================================================================
+\clearpage
+\section*{Figure legends}
+{\footnotesize\setstretch{1.15}
+
+\noindent\textbf{Figure 1. Architecture of ANDI and its Master Orchestration Agent ($\mathcal{A}_{\mathrm{top}}$).}
+The seven functional blocks are: (1) multi-format EEG ingestion (CSV, TXT, NPY, EDF and BDF), (2) signal-feature telemetry extraction and quality gate $\Phi(\mathbf{t})$, (3) referral-ambiguity indexing and clinical guideline retrieval, (4) the master orchestration policy core ($\mathcal{A}_{\mathrm{top}}$), (5) pre-trained specialist checkpoints---NHRN-PD (published, PyTorch \texttt{.pt}), Neuroformer (published, Keras/TensorFlow \texttt{.h5}) and SPECTRA-SZ (manuscript under review, PyTorch \texttt{.pt})---packaged unchanged as Amazon S3 \texttt{model.tar.gz} bundles for AWS SageMaker endpoints or loaded in-process on a local CPU with extra non-trained channels deactivated, (6) the Virtual CMO and learned gradient-boosting arbiter (\texttt{.joblib}) issuing the five-class decision (HC, PD, AD, SZ or Uncertain), and (7) the online clinician dashboard and independent clinical validation. All quantitative results in this manuscript come from the local, heuristic-only configuration with specialists executed in-process.
+
+\vspace{6pt}
+\noindent\textbf{Figure 2. The running ANDI clinical dashboard.}
+Vector schematic of the Next.js online interface with the FastAPI back end after processing a bundled 60-s public recording of a person with Parkinson's disease (medication OFF, 40 channels, 512\,Hz). \textbf{a}, Routing by $\mathcal{A}_{\mathrm{top}}$: telemetry gate ($\Phi = 1$), routing confidence $\tau_{\mathrm{route}} = 0.940$, ambiguity index $\alpha_{\mathrm{ambig}} = 0.00$ and utility of NHRN-PD ($0.94$). \textbf{b}, Five-class decision of the Virtual CMO (PD, 99.7\% confidence) with its structured clinical report. \textbf{c}, Specialist ensemble outputs---NHRN-PD (PyTorch \texttt{.pt}, routed primary on the 40-channel montage, 92\% PD), Neuroformer (Keras \texttt{.h5}, parallel rule-out screen on the 19-channel 10--20 subset with 21 extra channels deactivated, AD/FTD-negative, 64\% CN) and SPECTRA-SZ (PyTorch \texttt{.pt}, parallel rule-out screen on the 19-channel 10--20 subset with 21 extra channels deactivated, SZ-negative, 100\% Non-SZ). Individual specialist negative classes indicate target-disorder absence; only the Virtual CMO issues a global healthy-control (HC) verdict when all applicable specialists are negative.
+
+\vspace{6pt}
+\noindent\textbf{Figure 3. Five-class confusion matrices on the 666 primary uploads.}
+Evaluated across $n = 446$ participants (666 uploads: 551 clinical, 115 corrupted) under leave-one-participant-out (LOPO) validation; Unc., Uncertain. \textbf{a}, Monolithic gradient-boosting classifier trained on 216 EEG spectral features plus telemetry and signal-quality inputs (accuracy 76.4\%, balanced accuracy 79.8\%, $\kappa = 0.69$). \textbf{b}, ANDI agent combining the unchanged specialists with the learned arbiter (accuracy 85.4\%, balanced accuracy 89.6\%, $\kappa = 0.81$; exact McNemar $p < 10^{-6}$). Cells report upload counts and row percentages; zero cross-disorder confusions occur between PD, AD and SZ, and all 80 HC--PD errors originate inside the three PD cohorts (PD-Iowa 50, PD-UNM 22, PD-UCSD 8).
+
+\vspace{6pt}
+\noindent\textbf{Figure 4. Contribution of each agent component and class-wise sensitivity.}
+Evaluated on the $n = 666$ primary uploads under leave-one-participant-out validation. \textbf{a}, Overall five-class accuracy and balanced accuracy of ablated ANDI configurations (fixed-threshold arbitration, learned arbiter with specialists only, $+$ telemetry, $+$ signal-quality measures, and without channel-count/mains features) beside the two monolithic baselines. \textbf{b}, Per-class sensitivity (\%) of the monolithic baseline (EEG spectral features plus telemetry and signal-quality inputs) versus the full ANDI agent across HC ($n = 224$), PD ($n = 180$), AD ($n = 72$), SZ ($n = 75$) and Uncertain ($n = 115$).
+
+\vspace{6pt}
+\noindent\textbf{Figure 5. Within-cohort discrimination, abstention, artifact recognition and channel harmonisation.}
+\textbf{a}, Within-cohort accuracy of the monolithic classifier versus ANDI across all six primary cohorts, with participant-level AUC annotated above each ANDI bar. \textbf{b}, Accuracy on answered clinical uploads ($n = 551$) as a function of coverage (100\%, 90\%, 80\%, 70\%) under selective abstention. \textbf{c}, Recognition rate (\%) of six synthetic corruption types ($n = 115$ corrupted uploads) by the telemetry gate alone versus the full ANDI agent. \textbf{d}, Impact of spherical-spline channel harmonisation (montage-free arbiter) on overall HC sensitivity, PD-UCSD and PD-UNM specificity, and clinical upload assignments on the unseen external FEP-1 cohort ($n = 81$ clinical uploads, 61 channels).
+}
+
+\end{document}
