@@ -1,0 +1,180 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage[margin=1.35cm,top=1.22cm,bottom=1.22cm]{geometry}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+% Palette
+\definecolor{navyblue}{RGB}{20, 52, 98}
+\definecolor{tealblue}{RGB}{11, 118, 112}
+\definecolor{amberdark}{RGB}{178, 102, 18}
+\definecolor{crimson}{RGB}{165, 42, 42}
+\definecolor{darkslate}{RGB}{45, 55, 72}
+\definecolor{cardbg}{RGB}{248, 250, 253}
+\definecolor{accenttint}{RGB}{236, 243, 251}
+\definecolor{warmtint}{RGB}{255, 250, 240}
+
+% Header & Footer
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancyhead[L]{\footnotesize\textbf{\color{navyblue}ANDI-RF Real-Time Dual-Hardware Protocol (3 Healthy Subjects)}}
+\fancyhead[R]{\footnotesize\color{darkslate}g.tec 32-Ch EEG + Ettus USRP B210 RF}
+\fancyfoot[L]{\footnotesize\color{darkslate}IEEE EMBC 2027 Experimental SOP \& Session Log}
+\fancyfoot[R]{\footnotesize\color{navyblue}\textbf{Page \thepage\ of 2}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3.2pt}
+\setlist{nosep,leftmargin=13pt}
+
+\titleformat{\section}{\normalsize\bfseries\color{navyblue}}{\thesection.}{0.5em}{}[\vspace{-2pt}\titlerule]
+\titlespacing*{\section}{0pt}{6.5pt}{3pt}
+
+\tcbset{
+    infobox/.style={
+        enhanced, colback=accenttint, colframe=navyblue, coltitle=white,
+        fonttitle=\bfseries\small, boxrule=0.7pt, arc=2.5pt,
+        top=4pt, bottom=4pt, left=6pt, right=6pt, boxsep=1pt
+    },
+    warnbox/.style={
+        enhanced, colback=warmtint, colframe=amberdark, coltitle=white,
+        fonttitle=\bfseries\footnotesize, boxrule=0.6pt, arc=2pt,
+        top=3.5pt, bottom=3.5pt, left=6pt, right=6pt, boxsep=1pt
+    }
+}
+
+\begin{document}
+
+% ==============================================================================
+% PAGE 1: EXPERIMENTAL PROTOCOL, TIMELINE & HARDWARE SETUP
+% ==============================================================================
+\begin{center}
+    {\Large \textbf{\color{navyblue}REAL-TIME DUAL-HARDWARE RECORDING PROTOCOL (3 SUBJECTS)}}\\[2.5pt]
+    {\normalsize \textbf{\color{tealblue}Simultaneous g.tec 32-Ch EEG \& Ettus USRP B210 RF Sensing for ANDI-RF Validation}}\\[3pt]
+    \footnotesize \textbf{Target Cohort:} 3 Healthy Control (HC) Adults (\texttt{HC\_01}, \texttt{HC\_02}, \texttt{HC\_03}) \;\textbar\; \textbf{Duration:} 4 min / subject ($\approx$15 min total)
+\end{center}
+\vspace{-4pt}
+\hrule height 0.9pt
+\vspace{4.5pt}
+
+\begin{tcolorbox}[infobox,title={Experimental Objective: Proving ANDI-RF Superiority Over Standalone EEG in Real Time}]
+\footnotesize
+Each 4-minute continuous recording captures simultaneous \textbf{g.tec 32-ch EEG} and \textbf{900/915\,MHz USRP~B210 RF} signals across four structured phases. This single protocol proves all four claims for IEEE EMBC~2027 across 3 independent healthy subjects: \textbf{(1)}~accurate \textbf{Healthy Control (HC)} classification during resting state, \textbf{(2)}~live contactless \textbf{HR, respiration \& BP} extraction, \textbf{(3)}~pre-inference \textbf{RF Motion-Guard} abstention (\texttt{Uncertain -- RF Motion}) preventing false disease alarms during physical movement, and \textbf{(4)}~automatic recovery back to \textbf{HC} once stillness resumes.
+\end{tcolorbox}
+
+\section{Visual 4-Minute Session Timeline (Repeated for Subjects HC\_01, HC\_02, HC\_03)}
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize]
+    % Timeline blocks
+    \fill[navyblue!14, draw=navyblue, thick, rounded corners=2pt] (0,0) rectangle (4.2,1.15);
+    \node[align=center] at (2.1,0.58) {\textbf{\color{navyblue}Phase 1: 0:00--1:00}\\\textbf{Eyes-Closed Rest}\\Clean HC + Live HR/RPM};
+
+    \fill[crimson!12, draw=crimson, thick, rounded corners=2pt] (4.35,0) rectangle (8.55,1.15);
+    \node[align=center] at (6.45,0.58) {\textbf{\color{crimson}Phase 2: 1:00--2:00}\\\textbf{Motion / Jaw Bursts}\\RF Gate $\rightarrow$ Uncertain};
+
+    \fill[tealblue!14, draw=tealblue, thick, rounded corners=2pt] (8.7,0) rectangle (12.9,1.15);
+    \node[align=center] at (10.8,0.58) {\textbf{\color{tealblue}Phase 3: 2:00--3:00}\\\textbf{Eyes-Open Recovery}\\Auto-Clear $\rightarrow$ HC};
+
+    \fill[amberdark!14, draw=amberdark, thick, rounded corners=2pt] (13.05,0) rectangle (17.25,1.15);
+    \node[align=center] at (15.15,0.58) {\textbf{\color{amberdark}Phase 4: 3:00--4:00}\\\textbf{Cuff BP (Optional)}\\Korotkoff $K_1\text{--}K_n$ + EEG};
+
+    % Sync tap marker
+    \draw[-{Stealth[length=2mm]}, thick, color=crimson] (0.45,1.55) -- (0.45,1.18);
+    \node[above, font=\tiny\bfseries, color=crimson] at (0.85,1.52) {Sync Tap @ 0:05};
+\end{tikzpicture}
+\end{center}
+
+\section{Phase-by-Phase Task Instructions}
+\begin{table}[h!]
+\scriptsize
+\centering
+\renewcommand{\arraystretch}{1.18}
+\begin{tabularx}{\textwidth}{p{2.3cm} p{1.35cm} X p{4.2cm}}
+\toprule
+\textbf{\color{navyblue}Phase} & \textbf{\color{navyblue}Window} & \textbf{\color{navyblue}Exact Participant \& Operator Instructions} & \textbf{\color{navyblue}Expected ANDI-RF Output} \\
+\midrule
+\textbf{Sync Marker} & \texttt{0:05} & Start g.tec EEG and USRP~B210 simultaneously. At \texttt{t = 5\,s}, perform \textbf{1 sharp hand-tap/clap} near the RF antenna (visible on both RF and EEG) for $<10$\,ms alignment. & Shared sync spike in both raw files for exact cross-modal alignment. \\
+\textbf{Phase 1: Clean EC Rest} & \texttt{0:00--1:00} (60\,s) & Sit completely still, relaxed, \textbf{eyes closed}, normal steady breathing, no talking, blinking, or jaw clenching. USRP antenna aimed at chest (or brachial arm). & RF Gate = \texttt{CLEAN}; live HR (BPM) \& Resp (RPM); clean posterior $\alpha$ (8--12\,Hz); \textbf{Healthy Control (HC)}. \\
+\textbf{Phase 2: Motion Stress} & \texttt{1:00--2:00} (60\,s) & Execute \textbf{3 controlled artifact bursts} (each $\approx$10\,s, separated by 10\,s stillness): \textbf{(B1)}~slow head turn + shoulder shift (\texttt{1:05--1:15}), \textbf{(B2)}~arm raise + jaw clench (\texttt{1:25--1:35}), \textbf{(B3)}~brisk blink + torso lean (\texttt{1:45--1:55}). & Standalone EEG risks false-positive disease alarm; \textbf{RF Motion-Guard triggers in 2.88\,ms} $\rightarrow$ \texttt{Uncertain (RF Motion)}. \\
+\textbf{Phase 3: EO Recovery} & \texttt{2:00--3:00} (60\,s) & Return completely still, \textbf{eyes open} fixating calmly on a wall marker, steady normal breathing. & RF Motion-Guard auto-clears; live HR/RPM resumes; ANDI returns cleanly to \textbf{Healthy Control (HC)}. \\
+\textbf{Phase 4: Cuff BP} \textit{(Optional)} & \texttt{3:00--4:00} (60\,s) & Keep g.tec EEG active while inflating brachial BP cuff (\texttt{3:05--3:20}) and deflating smoothly (\texttt{3:20--3:55}) with USRP on arm (+ optional stethoscope audio). & RF Gate pauses EEG during inflation disturbance; extracts \textbf{30--180\,Hz Korotkoff BP ($K_1\text{--}K_n$)} during deflation. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Hardware Configuration, Synchronization \& File Naming Checklist}
+\begin{itemize}[itemsep=2pt]
+    \item \textbf{g.tec 32-Channel EEG Setup:} Sampling rate \textbf{512\,Hz} (or 256/500\,Hz); standard 10--20 electrode labels (\texttt{Fp1, Fp2, F7, F3, Fz, F4, F8, T7/T3, C3, Cz, C4, T8/T4, P7/T5, P3, Pz, P4, P8/T6, O1, O2} + remaining 13 channels); verify electrode impedances \textbf{$<10\,\text{k}\Omega$}; save raw unclipped recording as \texttt{.hdf5} / \texttt{.edf} / \texttt{.csv} with channel names.
+    \item \textbf{Ettus USRP B210 RF Setup:} Standard BioView parameters (\textbf{900/915\,MHz CW}, $+30$\,kHz IF, 1\,MSps demodulated to \textbf{10\,kHz} archival \texttt{.h5}); verify zero packet dropouts and no ADC clipping before starting each subject.
+    \item \textbf{Ground-Truth Reference:} Record 1 baseline reference \textbf{HR (BPM)} and \textbf{BP (SBP/DBP mmHg)} using a commercial cuff or pulse oximeter immediately before or after the 4-minute session.
+    \item \textbf{Clean Folder Structure:} Save each subject in its own folder inside one root folder (e.g., \texttt{EMBC\_3Sub\_Data/HC\_01/}, \texttt{HC\_02/}, \texttt{HC\_03/}) using consistent filenames: \texttt{HC\_01\_EEG.edf} (or \texttt{.hdf5}), \texttt{HC\_01\_RF.h5}, and \texttt{HC\_01\_Audio.wav} (if Phase~4 is recorded).
+\end{itemize}
+
+\begin{tcolorbox}[warnbox,title={Quick Operator Tip for Maximum Signal Quality}]
+\scriptsize
+Ask each participant to remove metallic watches/jewelry near the RF antenna, silence mobile phones, and rest quietly for 30\,s before pressing Record. Keep exact stopwatch times for the 3 Phase-2 motion bursts on Page~2 so we can plot exact ground-truth motion shading against ANDI-RF's real-time output!
+\end{tcolorbox}
+
+\newpage
+
+% ==============================================================================
+% PAGE 2: PRINTABLE 3-SUBJECT SESSION RECORDING & GROUND-TRUTH LOG SHEET
+% ==============================================================================
+\section{Printable 3-Subject Data Collection \& Ground-Truth Log Sheet}
+Record exact filenames, reference vitals, and stopwatch timestamps for each subject below (fill in digitally or print for lab bench use).
+
+\vspace{2pt}
+% Helper macro for each subject card
+\newcommand{\subjectcard}[2]{
+\begin{tcolorbox}[enhanced, colback=cardbg, colframe=navyblue, coltitle=white,
+    fonttitle=\bfseries\small, boxrule=0.7pt, arc=2.5pt, top=4pt, bottom=4pt, left=6pt, right=6pt,
+    title={#1 \hfill \normalfont\footnotesize Date: \underline{\hspace{2.2cm}} \quad Start Time: \underline{\hspace{1.8cm}}}]
+\scriptsize
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\textwidth}{p{3.1cm} X p{3.1cm} X}
+\textbf{Subject ID / Age / Sex:} & \texttt{#2} \;/\; \underline{\hspace{1.0cm}} \;/\; \underline{\hspace{0.8cm}} &
+\textbf{Ref. HR \& BP (Cuff):} & \underline{\hspace{1.1cm}} BPM \;\textbar\; \underline{\hspace{1.1cm}}/\underline{\hspace{1.1cm}} mmHg \\
+\textbf{g.tec EEG File \& Fs:} & \underline{\hspace{4.2cm}} (\underline{\hspace{0.9cm}}\,Hz) &
+\textbf{USRP B210 RF File:} & \underline{\hspace{4.7cm}} \\
+\textbf{Audio File (Optional):} & \underline{\hspace{4.8cm}} &
+\textbf{RF Antenna Position:} & $\square$ Chest \quad $\square$ Brachial Arm \quad $\square$ Both \\
+\end{tabularx}
+\vspace{3pt}
+
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\textwidth}{p{3.5cm} p{2.4cm} p{2.4cm} X}
+\toprule
+\textbf{\color{tealblue}Session Event / Phase} & \textbf{\color{tealblue}Start (mm:ss)} & \textbf{\color{tealblue}End (mm:ss)} & \textbf{\color{tealblue}Observations / Notes} \\
+\midrule
+Sync Hand-Tap Marker & \texttt{0:05} / \underline{\hspace{1.1cm}} & --- & Visible on both RF \& EEG? \quad $\square$ Yes \quad $\square$ No \\
+Phase 1: Eyes-Closed Rest & \underline{\hspace{1.7cm}} & \underline{\hspace{1.7cm}} & Subject calm \& still? \quad $\square$ Yes \quad $\square$ Minor blink \\
+Phase 2 -- Burst 1 (Head/Shldr) & \underline{\hspace{1.7cm}} & \underline{\hspace{1.7cm}} & RF motion spike observed? \quad $\square$ Yes \quad $\square$ No \\
+Phase 2 -- Burst 2 (Arm/Jaw) & \underline{\hspace{1.7cm}} & \underline{\hspace{1.7cm}} & RF motion spike observed? \quad $\square$ Yes \quad $\square$ No \\
+Phase 2 -- Burst 3 (Blink/Lean) & \underline{\hspace{1.7cm}} & \underline{\hspace{1.7cm}} & RF motion spike observed? \quad $\square$ Yes \quad $\square$ No \\
+Phase 3: Eyes-Open Recovery & \underline{\hspace{1.7cm}} & \underline{\hspace{1.7cm}} & Clean return to stillness? \quad $\square$ Yes \quad $\square$ No \\
+Phase 4: Cuff BP (Optional) & \underline{\hspace{1.7cm}} & \underline{\hspace{1.7cm}} & Inflation end: \underline{\hspace{1.0cm}} \;\textbar\; Deflation end: \underline{\hspace{1.0cm}} \\
+\bottomrule
+\end{tabularx}
+\vspace{2pt}
+\textbf{Pre-Upload QC:} \quad $\square$ EEG Impedance $<10\,\text{k}\Omega$ \quad $\square$ 32 Ch. Labels Verified \quad $\square$ USRP 10\,kHz Saved (0 drops) \quad $\square$ Ready for ANDI-RF
+\end{tcolorbox}
+\vspace{2pt}
+}
+
+\subjectcard{Subject 1 (Healthy Control --- HC\_01)}{HC\_01}
+\subjectcard{Subject 2 (Healthy Control --- HC\_02)}{HC\_02}
+\subjectcard{Subject 3 (Healthy Control --- HC\_03)}{HC\_03}
+
+\end{document}

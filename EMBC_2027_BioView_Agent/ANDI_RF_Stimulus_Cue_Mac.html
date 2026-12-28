@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANDI-RF 3-Subject Stimulus & Event Logger (Mac / Windows)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: #0F172A; color: #F8FAFC; height: 100vh; display: flex; flex-direction: column; overflow: hidden; transition: background 0.25s ease; }
+  .topbar { background: rgba(15,23,42,0.92); padding: 10px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border-bottom: 1px solid rgba(255,255,255,0.12); z-index: 10; }
+  .topbar label { font-size: 13px; font-weight: 600; color: #CBD5E1; display: flex; align-items: center; gap: 6px; }
+  .topbar input[type="text"] { background: #1E293B; color: #FFF; border: 1px solid #475569; border-radius: 6px; padding: 5px 8px; font-size: 13px; width: 92px; }
+  .topbar .spacer { flex: 1; }
+  .btn { border: none; border-radius: 6px; padding: 7px 16px; font-size: 13px; font-weight: 700; cursor: pointer; color: #FFF; }
+  .btn-start { background: #10B981; }
+  .btn-start:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-stop { background: #EF4444; }
+  .btn-stop:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-dl { background: #2563EB; }
+  .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  #phaseTitle { font-size: clamp(26px, 3.6vw, 44px); font-weight: 800; letter-spacing: 0.3px; max-width: 960px; margin-bottom: 14px; }
+  #fixation { font-size: clamp(56px, 8vw, 92px); font-weight: 800; opacity: 0.92; margin: 6px 0; line-height: 1; }
+  #instruction { font-size: clamp(17px, 2.1vw, 24px); color: #F1F5F9; max-width: 860px; line-height: 1.45; white-space: pre-line; margin: 14px 0 22px; }
+  #timer { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: clamp(44px, 6vw, 72px); font-weight: 800; }
+  .footer { padding: 10px 18px; text-align: center; font-size: 13px; color: rgba(248,250,252,0.85); background: rgba(0,0,0,0.22); }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <label>Subject ID: <input type="text" id="subId" value="HC_01"></label>
+    <label>Ref HR (BPM): <input type="text" id="refHr" placeholder="e.g. 72" style="width:76px"></label>
+    <label>Ref BP (mmHg): <input type="text" id="refBp" placeholder="118/76" style="width:88px"></label>
+    <label><input type="checkbox" id="chkBp" checked> Phase 4 (Cuff BP)</label>
+    <label><input type="checkbox" id="chkVoice" checked> Voice Cues</label>
+    <div class="spacer"></div>
+    <button class="btn btn-start" id="btnStart">START SESSION</button>
+    <button class="btn btn-stop" id="btnStop" disabled>STOP</button>
+    <button class="btn btn-dl" id="btnDl" style="display:none">DOWNLOAD CSV</button>
+  </div>
+
+  <div class="stage">
+    <div id="phaseTitle">ANDI-RF 3-SUBJECT STIMULUS CONTROLLER</div>
+    <div id="fixation">+</div>
+    <div id="instruction">1. Enter Subject ID (HC_01 / HC_02 / HC_03) and reference HR/BP above.
+2. Prepare g.tec (.mat) and USRP B210 (.h5) recorders.
+3. Click START SESSION — follow on-screen, beep &amp; voice cues.
+Exact timestamps auto-download as CSV when the session finishes.</div>
+    <div id="timer">00 s</div>
+  </div>
+
+  <div class="footer" id="statusBar">Idle — Ready on macOS / Windows (Zero Installation Needed)</div>
+
+<script>
+let audioCtx = null;
+function playBeep(freq = 880, durMs = 200) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.28, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + durMs / 1000);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + durMs / 1000);
+  } catch (e) {}
+}
+
+function speak(text) {
+  if (!document.getElementById("chkVoice").checked) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1.05;
+    window.speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+function buildSteps(includeBp) {
+  const s = [
+    ["PREP", "GET READY — START EEG & USRP NOW", "Press Record on g.tec (.mat) and USRP B210 (.h5).\nPrepare for Sync Tap at t = 5 s.", 5, "#1E293B", 660, "PREP", "Start recorders now.", "●"],
+    ["SYNC_TAP", "SYNC MARKER — CLAP / HAND-TAP ONCE NOW!", "Perform ONE sharp hand-tap near the RF antenna,\nthen relax and CLOSE YOUR EYES.", 3, "#B91C1C", 1320, "SYNC", "Tap now, then close your eyes.", "!"],
+    ["PHASE1_EC_REST", "PHASE 1: EYES-CLOSED QUIET REST", "Keep EYES CLOSED. Sit completely still.\nBreathe normally. No talking or jaw clenching.", 52, "#1B365D", 520, "CLEAN_HC", "Phase one. Eyes closed. Sit completely still.", "●"],
+    ["PHASE2_STILL_0", "PHASE 2: OPEN EYES — PREPARE FOR MOTION", "Open eyes softly. Stay still for 5 seconds...", 5, "#334155", 660, "CLEAN_HC", "Open your eyes gently. Prepare for motion.", "●"],
+    ["PHASE2_BURST1", "MOTION BURST 1: HEAD TURN + SHOULDER SHIFT", "Gently turn head left/right & shift shoulders continuously!", 10, "#B83A3A", 1100, "MOTION_ARTIFACT", "Burst one. Move head and shoulders now.", "!"],
+    ["PHASE2_STILL_1", "STILL PAUSE 1", "STOP moving. Sit completely still and relaxed.", 10, "#334155", 520, "CLEAN_HC", "Stop moving. Sit still.", "●"],
+    ["PHASE2_BURST2", "MOTION BURST 2: ARM RAISE + JAW CLENCH", "Raise/lower forearm gently & clench jaw lightly!", 10, "#B83A3A", 1100, "MOTION_ARTIFACT", "Burst two. Move arm and clench jaw.", "!"],
+    ["PHASE2_STILL_2", "STILL PAUSE 2", "STOP moving. Sit completely still and relaxed.", 10, "#334155", 520, "CLEAN_HC", "Stop moving. Sit still.", "●"],
+    ["PHASE2_BURST3", "MOTION BURST 3: BRISK BLINK + TORSO LEAN", "Blink rapidly & lean torso slightly forward/back!", 10, "#B83A3A", 1100, "MOTION_ARTIFACT", "Burst three. Blink and lean torso.", "!"],
+    ["PHASE2_STILL_3", "STILL PAUSE 3", "STOP moving. Return to calm resting posture.", 5, "#334155", 520, "CLEAN_HC", "Stop moving. Relax.", "●"],
+    ["PHASE3_EO_RECOVERY", "PHASE 3: EYES-OPEN QUIET RECOVERY", "Keep EYES OPEN, gaze calmly at the center '+'.\nSit completely still and breathe naturally.", 60, "#0D7A6F", 740, "CLEAN_HC", "Phase three. Eyes open. Gaze at the plus sign and sit still.", "+"],
+  ];
+  if (includeBp) {
+    s.push(
+      ["PHASE4_BP_INFLATE", "PHASE 4: CUFF BP — INFLATE CUFF NOW", "Operator: Inflate brachial BP cuff smoothly.\nSubject: Keep arm still & relaxed.", 18, "#C26D1F", 980, "BP_INFLATE", "Phase four. Inflate blood pressure cuff.", "●"],
+      ["PHASE4_BP_DEFLATE", "PHASE 4: CUFF BP — SMOOTH DEFLATION", "Operator: Deflate cuff steadily (2-3 mmHg/s).\nSubject: Remain completely still for Korotkoff RF.", 42, "#9A3412", 620, "BP_DEFLATE", "Deflate cuff smoothly. Stay completely still.", "●"]
+    );
+  }
+  return s;
+}
+
+let running = false, steps = [], idx = -1, t0 = 0, stepEnd = 0, timerId = null, events = [], lastCsvName = "";
+
+function downloadCsv() {
+  if (!events.length) return;
+  const cols = ["subject_id","ref_hr_bpm","ref_bp_mmhg","wall_clock_iso","elapsed_start_s","duration_s","phase_code","expected_state","title"];
+  const lines = [cols.join(",")].concat(events.map(r => cols.map(c => `"${String(r[c] ?? "").replace(/"/g, '""')}"`).join(",")));
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = lastCsvName;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+function advance() {
+  if (!running) return;
+  idx++;
+  if (idx >= steps.length) { finish(); return; }
+  const [code, title, instr, dur, bg, freq, expState, voice, sym] = steps[idx];
+  const now = performance.now();
+  const elapsed = (now - t0) / 1000;
+  stepEnd = now + dur * 1000;
+
+  events.push({
+    subject_id: document.getElementById("subId").value.trim() || "HC_01",
+    ref_hr_bpm: document.getElementById("refHr").value.trim(),
+    ref_bp_mmhg: document.getElementById("refBp").value.trim(),
+    wall_clock_iso: new Date().toISOString(),
+    elapsed_start_s: elapsed.toFixed(3),
+    duration_s: dur,
+    phase_code: code,
+    expected_state: expState,
+    title: title
+  });
+
+  document.body.style.background = bg;
+  document.getElementById("phaseTitle").textContent = title;
+  document.getElementById("instruction").textContent = instr;
+  document.getElementById("fixation").textContent = sym;
+  playBeep(freq, code.includes("SYNC") || code.includes("BURST") ? 280 : 180);
+  speak(voice);
+}
+
+function tick() {
+  if (!running) return;
+  const now = performance.now();
+  const rem = (stepEnd - now) / 1000;
+  const tot = (now - t0) / 1000;
+  if (rem <= 0) { advance(); return; }
+  document.getElementById("timer").textContent = `${String(Math.ceil(rem)).padStart(2, "0")} s`;
+  document.getElementById("statusBar").textContent = `Step ${idx + 1}/${steps.length}  |  Total Elapsed: ${tot.toFixed(1)} s  |  Output: ${lastCsvName}`;
+}
+
+function finish(early = false) {
+  running = false;
+  clearInterval(timerId);
+  document.getElementById("btnStart").disabled = false;
+  document.getElementById("btnStop").disabled = true;
+  document.getElementById("btnDl").style.display = "inline-block";
+  document.body.style.background = early ? "#1E293B" : "#065F46";
+  document.getElementById("phaseTitle").textContent = early ? "SESSION STOPPED EARLY" : "SESSION COMPLETE — STOP EEG & USRP!";
+  document.getElementById("fixation").textContent = early ? "■" : "✓";
+  document.getElementById("instruction").textContent = `Event log downloaded automatically as:\n${lastCsvName}`;
+  document.getElementById("timer").textContent = early ? "--" : "DONE";
+  playBeep(880, 220);
+  if (!early) speak("Session complete. Stop recorders now.");
+  downloadCsv();
+}
+
+document.getElementById("btnStart").onclick = () => {
+  const sub = document.getElementById("subId").value.trim() || "HC_01";
+  const ts = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 15);
+  lastCsvName = `${sub}_${ts}_events.csv`;
+  steps = buildSteps(document.getElementById("chkBp").checked);
+  events = []; idx = -1; running = true; t0 = performance.now();
+  document.getElementById("btnStart").disabled = true;
+  document.getElementById("btnStop").disabled = false;
+  document.getElementById("btnDl").style.display = "none";
+  advance();
+  timerId = setInterval(tick, 100);
+};
+document.getElementById("btnStop").onclick = () => finish(true);
+document.getElementById("btnDl").onclick = downloadCsv;
+</script>
+</body>
+</html>
